@@ -26,7 +26,6 @@ import net.minecraftforge.common.util.*
 import org.lwjgl.opengl.GL11.*
 import vazkii.botania.common.item.equipment.bauble.*
 import java.awt.*
-import java.lang.ref.WeakReference
 
 // improved version of redstone activator from RandomThings mod
 // a lot of shit is going here don't ask me
@@ -201,7 +200,6 @@ class ItemRedstoneRod: ItemMod("RodRedstone") {
 open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) {
 	
 	var redstoneSignals = HashSet<RedstoneSignal>()
-	private var needsEmptySync = false
 	
 	private fun updatePosition(world: World, x: Int, y: Int, z: Int) {
 		val block = world.getBlock(x, y, z)
@@ -215,7 +213,6 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 			val signal = RedstoneSignal(worldObj.provider.dimensionId, x, y, z, duration, strength, type)
 			if (signal in redstoneSignals) redstoneSignals.remove(signal)
 			redstoneSignals.add(signal)
-			needsEmptySync = true
 			markDirty()
 			updatePosition(worldObj, x, y, z)
 			true
@@ -226,13 +223,7 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 	
 	@Synchronized
 	open fun tick() {
-		if (redstoneSignals.isEmpty()) {
-			if (needsEmptySync) {
-				needsEmptySync = false
-				NetworkService.sendToAll(MessageRedstoneSignalsSync(redstoneSignals))
-			}
-			return
-		}
+		if (redstoneSignals.isEmpty()) return
 		
 		// CMEs are amazing (c) Vazkii
 		redstoneSignals.toMutableSet().forEach { rs ->
@@ -242,12 +233,10 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 			if (!rs.tick()) return@forEach
 			
 			redstoneSignals.remove(rs)
-			markDirty()
 			updatePosition(world, x, y, z)
 		}
 		
-		markDirty() // signals' age has changed
-		needsEmptySync = redstoneSignals.isNotEmpty()
+		markDirty()
 		NetworkService.sendToAll(MessageRedstoneSignalsSync(redstoneSignals))
 	}
 	
@@ -257,13 +246,9 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 	@Synchronized
 	open fun getPower(world: World, x: Int, y: Int, z: Int): Pair<Int, EnumRedstoneType> {
 		if (redstoneSignals.isEmpty()) return NO_POWER
-		val dimId = world.provider.dimensionId
-		for (rs in redstoneSignals) {
-			if (rs.dimension == dimId && rs.x == x && rs.y == y && rs.z == z) {
-				return rs.strength to rs.type
-			}
-		}
-		return NO_POWER
+		
+		val signal = redstoneSignals.firstOrNull { (dim, sx, sy, sz) -> dim == world.provider.dimensionId && x == sx && sy == y && sz == z } ?: return NO_POWER
+		return signal.strength to signal.type
 	}
 	
 	@Synchronized
@@ -273,7 +258,6 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 		repeat(list.tagCount()) {
 			redstoneSignals.add(RedstoneSignal.readFromNBT(list.getCompoundTagAt(it)))
 		}
-		needsEmptySync = redstoneSignals.isNotEmpty()
 	}
 	
 	@Synchronized
@@ -289,8 +273,6 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 		
 		const val ID = "${ModInfo.MODID}_RedstoneSignalHandler"
 		val NO_POWER = 0 to EnumRedstoneType.NONE
-		private var cachedOverworld: WeakReference<World>? = null
-		private var cachedHandler: RedstoneSignalHandler? = null
 		
 		init {
 			eventFML()
@@ -300,9 +282,6 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 			val server = FMLCommonHandler.instance().minecraftServerInstance ?: return RedstoneSignalHandlerClient
 			val overWorld = server.worldServers.getOrElse(0) { return RedstoneSignalHandlerDummy }
 			
-			val cached = cachedHandler
-			if (cached != null && cachedOverworld?.get() === overWorld) return cached
-			
 			var handler = overWorld.mapStorage.loadData(RedstoneSignalHandler::class.java, ID) as RedstoneSignalHandler?
 			
 			if (handler == null) {
@@ -310,8 +289,6 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 				overWorld.mapStorage.setData(ID, handler)
 			}
 			
-			cachedOverworld = WeakReference(overWorld)
-			cachedHandler = handler
 			return handler
 		}
 		
@@ -321,7 +298,7 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 				get().tick()
 		}
 		
-		// client keeps signals from previously visited world until told otherwise
+		// clear signals from previous world
 		@SubscribeEvent
 		fun onPlayerLoggedIn(e: PlayerEvent.PlayerLoggedInEvent) {
 			get().syncTo(e.player as? EntityPlayerMP ?: return)

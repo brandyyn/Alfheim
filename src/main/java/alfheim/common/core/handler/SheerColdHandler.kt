@@ -38,14 +38,10 @@ object SheerColdHandler {
 	var EntityLivingBase.cold: Float
 		get() = customEntityData?.getFloat(TAG_SHEER_COLD) ?: 0f
 		set(value) {
-			val prev = customEntityData?.getFloat(TAG_SHEER_COLD) ?: 0f
-			if (prev == value && (value == 0f || customEntityData?.hasKey(TAG_SHEER_COLD) == true)) return
-			if (value == 0f)
-				customEntityData?.removeTag(TAG_SHEER_COLD)
-			else
-				entityData.setFloat(TAG_SHEER_COLD, value)
+			if (cold == value) return
+			entityData.setFloat(TAG_SHEER_COLD, value)
 			
-			if (prev != value && this is EntityPlayerMP)
+			if (this is EntityPlayerMP)
 				NetworkService.sendTo(Message1d(M1d.COLD, value.D), this)
 		}
 	
@@ -73,13 +69,11 @@ object SheerColdHandler {
 		var defaultDelta = if (value == 0f) 0f else 0.5f * value.sign * -1
 		
 		if (defaultDelta != 0f) run {
-			val x = MathHelper.floor_double(target.posX)
-			val y = MathHelper.floor_double(target.posY)
-			val z = MathHelper.floor_double(target.posZ)
+			val (x, y, z) = Vector3.fromEntity(target).mf()
 			
-			for (i in (x - 2)..(x + 2))
-				for (j in (y - 2)..(y + 2))
-					for (k in (z - 2)..(z + 2)) run loop@ {
+			for (i in x.bidiRange(2))
+				for (j in y.bidiRange(2))
+					for (k in z.bidiRange(2)) run loop@ {
 						(target.worldObj.getTileEntity(i, j, k) as? TileAltar)?.apply {
 							if (!hasLava || defaultDelta >= 0) return@loop
 							

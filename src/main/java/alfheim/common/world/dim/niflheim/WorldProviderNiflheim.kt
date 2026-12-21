@@ -61,7 +61,6 @@ class WorldProviderNiflheim: WorldProvider() {
 		return super.canBlockFreeze(x, y, z, byWater)
 	}
 	
-	// constant weather instead of overworld's one, changing it every tick would also send it every tick
 	override fun updateWeather() {
 		worldObj.prevRainingStrength = worldObj.rainingStrength
 		worldObj.rainingStrength = 1f

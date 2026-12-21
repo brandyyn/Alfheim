@@ -6,28 +6,17 @@ import cpw.mods.fml.common.gameevent.TickEvent
 
 object EventHandlerWinter {
 	
-	private const val MAX_CLEAR_TIME = 30000
-	
-	/**
-	 * Makes rain more frequent and longer by adjusting vanilla rain timer.
-	 *
-	 * Vanilla starts, fades, saves and syncs the rain itself: setting rainingStrength
-	 * here would hide the change from WorldServer.updateWeather and clients won't be notified
-	 */
+	// don't touch rainingStrength: WorldServer syncs only the changes it makes itself
 	@SubscribeEvent
 	fun onWorldTick(e: TickEvent.WorldTickEvent) {
-		if (!WRATH_OF_THE_WINTER || !AlfheimConfigHandler.winterRain || e.phase != TickEvent.Phase.END) return
+		if (!WRATH_OF_THE_WINTER || !AlfheimConfigHandler.winterRain) return
+		if (e.phase != TickEvent.Phase.END || e.world.provider.dimensionId != 0) return
+		if (!e.world.gameRules.getGameRuleBooleanValue(GameRulesHandler.GR_DO_WEATHER_CYCLE)) return
 		
-		val world = e.world
-		if (world.provider.dimensionId != 0) return // other dimensions use overworld's weather
-		
-		val info = world.worldInfo
-		val raining = info.isRaining
-		
-		// while raining timer is only 0 right after the rain has started naturally
-		if (if (raining) info.rainTime > 0 else info.rainTime <= MAX_CLEAR_TIME) return
-		if (!world.gameRules.getGameRuleBooleanValue(GameRulesHandler.GR_DO_WEATHER_CYCLE)) return
-		
-		info.rainTime = world.rand.nextInt(12000) + if (raining) 24000 else 18000
+		val info = e.world.worldInfo
+		if (info.isRaining) {
+			if (info.rainTime == 0) info.rainTime = e.world.rand.nextInt(12000) + 24000 // just started
+		} else if (info.rainTime > 30000)
+			info.rainTime = e.world.rand.nextInt(12000) + 18000
 	}
 }

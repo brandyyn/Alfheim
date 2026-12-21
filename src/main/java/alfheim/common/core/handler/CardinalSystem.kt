@@ -937,11 +937,8 @@ object CardinalSystem {
 		}
 		
 		fun tick() {
-			if (tsAreas.isEmpty()) return
 			var tsa: TimeStopArea
-			val dimIter = tsAreas.entries.iterator()
-			while (dimIter.hasNext()) {
-				val (dim, tsas) = dimIter.next()
+			for ((dim, tsas) in tsAreas) {
 				val i = tsas.iterator()
 				while (i.hasNext()) {
 					tsa = i.next()
@@ -950,14 +947,14 @@ object CardinalSystem {
 						NetworkService.sendToDim(Message1d(M1d.TIME_STOP_REMOVE, tsa.id.D), dim)
 					}
 				}
-				if (tsas.isEmpty()) dimIter.remove()
 			}
 		}
 		
 		fun affected(e: Entity?): Boolean {
-			if (e == null || tsAreas.isEmpty()) return false
+			if (e == null) return false
+			
 			val areas = tsAreas[e.dimension]
-			if (areas == null || areas.isEmpty()) return false
+			if (areas.isNullOrEmpty()) return false
 			
 			val ev = TimeStopEntityCheckEvent(e)
 			if (MinecraftForge.EVENT_BUS.post(ev)) return ev.result

@@ -267,13 +267,8 @@ class ItemOrgans: ItemMod("Organs") {
 			val player = e.entityLiving as? EntityPlayer ?: return
 			if (player.worldObj.isRemote) return
 			
-			val prevHeart = player.heart
-			val prevLungs = player.lungs
-			val prevLiver = player.liver
-			val prevNerves = player.nerves
-			
 			run heart@ {
-				val heart = prevHeart
+				val heart = player.heart
 				
 				if (heart == -1) return@heart
 				
@@ -354,56 +349,42 @@ class ItemOrgans: ItemMod("Organs") {
 				player.nerves = nerves - 1
 			}
 			
-			val curHeart = player.heart
-			val curLungs = player.lungs
-			val curLiver = player.liver
-			val curNerves = player.nerves
-			
-			var invChanged = false
-			var foundMask = 0
-			val inv = player.inventory
-			val invSize = inv.sizeInventory
-			for (slot in 0 until invSize) {
-				val stack = inv[slot] ?: continue
-				if (stack.item !== AlfheimItems.organs) continue
-				val meta = stack.meta
-				val organVal = when (meta) {
-					0 -> curHeart
-					1 -> curLungs
-					2 -> curLiver
-					3 -> curNerves
-					else -> continue
-				}
-				if (organVal == -1) {
-					inv[slot] = null
-					invChanged = true
+			fun ensureHasOrgans(meta: Int, get: () -> Int): Boolean {
+				var invChanged = false
+				
+				if (get() == -1) {
+					(0 until player.inventory.sizeInventory).forEach { 
+						val stack = player.inventory[it] ?: return@forEach
+						if (stack.item !== AlfheimItems.organs || stack.meta != meta)
+							return@forEach
+						
+						player.inventory[it] = null
+						invChanged = true
+					}
 				} else {
-					foundMask = foundMask or (1 shl meta)
+					(0 until player.inventory.sizeInventory).forEach {
+						val stack = player.inventory[it] ?: return@forEach
+						if (stack.item === AlfheimItems.organs && stack.meta == meta)
+							return false
+					}
+					
+					addItem(player, meta)
+					invChanged = true
 				}
+				
+				return invChanged
 			}
-			if (curHeart != -1 && (foundMask and 1) == 0) {
-				addItem(player, 0)
-				invChanged = true
-			}
-			if (curLungs != -1 && (foundMask and 2) == 0) {
-				addItem(player, 1)
-				invChanged = true
-			}
-			if (curLiver != -1 && (foundMask and 4) == 0) {
-				addItem(player, 2)
-				invChanged = true
-			}
-			if (curNerves != -1 && (foundMask and 8) == 0) {
-				addItem(player, 3)
-				invChanged = true
-			}
+			
+			val invChanged = ensureHasOrgans(0) { player.heart } ||
+							 ensureHasOrgans(1) { player.lungs } ||
+							 ensureHasOrgans(2) { player.liver } ||
+							 ensureHasOrgans(3) { player.nerves }
 			
 			if (player is EntityPlayerMP && invChanged)
 				player.sendContainerToPlayer(player.inventoryContainer)
 			
-			if (player is EntityPlayerMP && (curHeart != -1 || curLungs != -1 || curLiver != -1 || curNerves != -1 ||
-				curHeart != prevHeart || curLungs != prevLungs || curLiver != prevLiver || curNerves != prevNerves))
-				NetworkService.sendTo(MessageOrgans(curHeart, curLungs, curLiver, curNerves), player)
+			if (player is EntityPlayerMP && (player.heart and player.lungs and player.liver and player.nerves) != -1)
+				NetworkService.sendTo(MessageOrgans(player.heart, player.lungs, player.liver, player.nerves), player)
 		}
 		
 		@SideOnly(Side.CLIENT)

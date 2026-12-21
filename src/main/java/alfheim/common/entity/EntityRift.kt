@@ -88,26 +88,15 @@ class EntityRift(world: World): Entity(world) {
 		@SideOnly(Side.CLIENT)
 		@SubscribeEvent
 		fun renderRifts(e: RenderWorldLastEvent) {
-			val entities = mc.theWorld.loadedEntityList
-			var rifts: ArrayList<EntityRift>? = null
-			for (i in 0 until entities.size) {
-				val ent = entities[i]
-				if (ent is EntityRift) {
-					if (rifts == null) rifts = ArrayList(4)
-					rifts.add(ent)
-				}
-			}
-			if (rifts == null) return
-			if (rifts.size > 1) {
-				val rve = mc.renderViewEntity
-				rifts.sortByDescending { Vector3.entityDistance(it, rve) }
-			}
+			val rifts = mc.theWorld.loadedEntityList.filterIsInstance<EntityRift>()
+			if (rifts.isEmpty()) return
 			
 			glPushMatrix()
 			ASJRenderHelper.interpolatedTranslationReverse(mc.thePlayer)
 			
-			for (i in 0 until rifts.size) {
-				val it = rifts[i]
+			rifts.sortedByDescending {
+				Vector3.entityDistance(it, mc.renderViewEntity)
+			}.forEach {
 				val rand = Random(it.entityId.toLong())
 				
 				glPushMatrix()

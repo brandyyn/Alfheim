@@ -99,7 +99,7 @@ object CardinalSystemClient {
 		}
 		
 		fun affected(e: Entity?): Boolean {
-			if (e == null || tsAreas.isEmpty() || (e is IBossDisplayData && !AlfheimConfigHandler.superSpellBosses)) return false
+			if (e == null || (e is IBossDisplayData && !AlfheimConfigHandler.superSpellBosses)) return false
 			for (tsa in tsAreas) {
 				if (Vector3.vecEntityDistance(tsa.pos, e) < SpellTimeStop.radius) {
 					if (e is EntityLivingBase) {

@@ -134,8 +134,7 @@ class EntityDedMoroz(world: World?): EntityMob(world), IBotaniaBossWithName, INi
 			val info = worldObj.worldInfo
 			info.isRaining = true
 			info.rainTime = max(info.rainTime, 3600)
-			// vanilla fades the rain in and syncs it, but dimensions sharing overworld's weather ignore the change above
-			if (!info.isRaining) worldObj.rainingStrength = 1f
+			if (!info.isRaining) worldObj.rainingStrength = 1f // DerivedWorldInfo ignores setters
 		}
 		
 		if (AlfheimCore.winter)

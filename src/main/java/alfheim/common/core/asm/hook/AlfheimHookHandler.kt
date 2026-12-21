@@ -1866,63 +1866,35 @@ object AlfheimHookHandler {
 	@JvmStatic
 	fun getDigSpeed(item: ItemPickaxe, stack: ItemStack?, block: Block) = item.func_150913_i().efficiencyOnProperMaterial
 	
-	private val multicollidableByWorld = Collections.synchronizedMap(WeakHashMap<World, CopyOnWriteArrayList<Entity>>())
-	
-	@Volatile
-	private var hasAnyMulticollidable = false
+	private val multicollidables = CopyOnWriteArrayList<Entity>()
 	
 	@JvmStatic
 	@Hook(injectOnExit = true)
 	fun onEntityAdded(world: World, entity: Entity) {
-		if (entity is IMulticollidableEntity) {
-			synchronized(multicollidableByWorld) {
-				multicollidableByWorld.getOrPut(world) { CopyOnWriteArrayList() }.addIfAbsent(entity)
-				hasAnyMulticollidable = true
-			}
-		}
+		if (entity is IMulticollidableEntity) multicollidables.add(entity)
 	}
 	
 	@JvmStatic
 	@Hook(injectOnExit = true)
 	fun onEntityRemoved(world: World, entity: Entity) {
-		if (entity is IMulticollidableEntity) {
-			synchronized(multicollidableByWorld) {
-				val list = multicollidableByWorld[world] ?: return
-				list.remove(entity)
-				if (list.isEmpty()) {
-					multicollidableByWorld.remove(world)
-					hasAnyMulticollidable = multicollidableByWorld.isNotEmpty()
-				}
-			}
-		}
+		if (entity is IMulticollidableEntity) multicollidables.removeAll { it === entity } // client and server ones are equal
 	}
 	
-	// listed entities hold their world, so weak key alone won't let it go
 	fun onWorldUnload(world: World) {
-		synchronized(multicollidableByWorld) {
-			multicollidableByWorld.remove(world)
-			hasAnyMulticollidable = multicollidableByWorld.isNotEmpty()
-		}
+		multicollidables.removeAll { it.worldObj === world }
 	}
 	
 	@JvmStatic
 	@Hook(injectOnExit = true, priority = HookPriority.HIGH)
 	fun getCollidingBoundingBoxes(world: World, entity: Entity?, bb: AxisAlignedBB?, @ReturnValue result: MutableList<AxisAlignedBB?>): List<AxisAlignedBB?> {
 		bb ?: return result
-		if (!hasAnyMulticollidable) return result
+		if (multicollidables.isEmpty()) return result
 		if (ASJUtilities.isClient && entity is EntityFX) return result
 		
-		val candidates = multicollidableByWorld[world]
-		if (candidates == null || candidates.isEmpty()) return result
-		
-		val prevMR = World.MAX_ENTITY_RADIUS
-		World.MAX_ENTITY_RADIUS = EntityFloatingIsland.MAX_ISLAND_RADIUS.D
-		
-		getEntitiesWithinAABB(world, IMulticollidableEntity::class.java, bb).forEach {
-			result += it.getAdditionalCollisions(bb)
+		multicollidables.forEach {
+			if (it.worldObj === world && it.boundingBox.intersectsWith(bb))
+				result += (it as IMulticollidableEntity).getAdditionalCollisions(bb)
 		}
-		
-		World.MAX_ENTITY_RADIUS = prevMR
 		
 		return result
 	}
@@ -1935,35 +1907,18 @@ object AlfheimHookHandler {
 	
 	private const val TAG_PREV_STEP_HEIGHT = "${ModInfo.MODID}.prevStepHeight"
 	
-	private fun findContainingFloatingIsland(world: World, host: Entity): EntityFloatingIsland? {
-		if (!hasAnyMulticollidable) return null
-		val candidates = multicollidableByWorld[world] ?: return null
-		if (candidates.isEmpty()) return null
-		val hostBB = host.boundingBox(host.collisionBorderSize)
-		for (ent in candidates) {
-			if (ent is EntityFloatingIsland && !ent.isDead && ent.boundingBox(ent.collisionBorderSize).intersectsWith(hostBB)) {
-				return ent
-			}
-		}
-		return null
-	}
-	
-	@JvmStatic
-	@Hook(injectOnExit = true, returnCondition = ALWAYS)
-	fun getPathEntityToEntity(world: World, host: Entity, target: Entity, pathSearchRange: Float, canPassOpenWoodenDoors: Boolean, canPassClosedWoodenDoors: Boolean, avoidsWater: Boolean, canSwim: Boolean, @ReturnValue result: PathEntity?): PathEntity? {
-		if (result != null) return result
+	private inline fun findPathOnIsland(world: World, host: Entity, createPath: (EntityFloatingIsland) -> PathEntity?): PathEntity? {
 		if (!AlfheimConfigHandler.floatingIslandPathfinder) return null
 		
-		host.customEntityData?.let { data ->
-			if (data.hasKey(TAG_PREV_STEP_HEIGHT)) {
-				host.stepHeight = data.getFloat(TAG_PREV_STEP_HEIGHT)
-			}
-		}
+		if (host.customEntityData?.hasKey(TAG_PREV_STEP_HEIGHT) == true)
+			host.stepHeight = host.entityData.getFloat(TAG_PREV_STEP_HEIGHT)
 		
-		val island = findContainingFloatingIsland(world, host) ?: return null
+		val island = multicollidables.firstOrNull {
+			it is EntityFloatingIsland && it.worldObj === world && it.boundingBox(it.collisionBorderSize).intersectsWith(host.boundingBox(host.collisionBorderSize))
+		} as EntityFloatingIsland? ?: return null
 		
 		world.theProfiler.startSection("pathfind_alfheim_floatingisland")
-		val pathentity = FloatingIslandPathfinder(island, canPassOpenWoodenDoors, canPassClosedWoodenDoors, avoidsWater).createEntityPathTo(host, target, pathSearchRange)
+		val pathentity = createPath(island)
 		world.theProfiler.endSection()
 		
 		host.entityData.setFloat(TAG_PREV_STEP_HEIGHT, host.stepHeight)
@@ -1974,27 +1929,13 @@ object AlfheimHookHandler {
 	
 	@JvmStatic
 	@Hook(injectOnExit = true, returnCondition = ALWAYS)
-	fun getEntityPathToXYZ(world: World, host: Entity, x: Int, y: Int, z: Int, pathSearchRange: Float, canPassOpenWoodenDoors: Boolean, canPassClosedWoodenDoors: Boolean, avoidsWater: Boolean, canSwim: Boolean, @ReturnValue result: PathEntity?): PathEntity? {
-		if (result != null) return result
-		if (!AlfheimConfigHandler.floatingIslandPathfinder) return null
-		
-		host.customEntityData?.let { data ->
-			if (data.hasKey(TAG_PREV_STEP_HEIGHT)) {
-				host.stepHeight = data.getFloat(TAG_PREV_STEP_HEIGHT)
-			}
-		}
-		
-		val island = findContainingFloatingIsland(world, host) ?: return null
-		
-		world.theProfiler.startSection("pathfind_alfheim_floatingisland")
-		val pathentity = FloatingIslandPathfinder(island, canPassOpenWoodenDoors, canPassClosedWoodenDoors, avoidsWater).createEntityPathTo(host, x, y, z, pathSearchRange)
-		world.theProfiler.endSection()
-		
-		host.entityData.setFloat(TAG_PREV_STEP_HEIGHT, host.stepHeight)
-		host.stepHeight = 1f
-		
-		return pathentity
-	}
+	fun getPathEntityToEntity(world: World, host: Entity, target: Entity, pathSearchRange: Float, canPassOpenWoodenDoors: Boolean, canPassClosedWoodenDoors: Boolean, avoidsWater: Boolean, canSwim: Boolean, @ReturnValue result: PathEntity?) =
+		result ?: findPathOnIsland(world, host) { FloatingIslandPathfinder(it, canPassOpenWoodenDoors, canPassClosedWoodenDoors, avoidsWater).createEntityPathTo(host, target, pathSearchRange) }
+	
+	@JvmStatic
+	@Hook(injectOnExit = true, returnCondition = ALWAYS)
+	fun getEntityPathToXYZ(world: World, host: Entity, x: Int, y: Int, z: Int, pathSearchRange: Float, canPassOpenWoodenDoors: Boolean, canPassClosedWoodenDoors: Boolean, avoidsWater: Boolean, canSwim: Boolean, @ReturnValue result: PathEntity?) =
+		result ?: findPathOnIsland(world, host) { FloatingIslandPathfinder(it, canPassOpenWoodenDoors, canPassClosedWoodenDoors, avoidsWater).createEntityPathTo(host, x, y, z, pathSearchRange) }
 	
 	@SideOnly(CLIENT)
 	@JvmStatic
@@ -2261,9 +2202,7 @@ object AlfheimHookHandler {
 	@Hook(isMandatory = false, targetMethod = "render")
 	fun preRender(model: ModelOcelot, ocelot: Entity, f1: Float, f2: Float, f3: Float, f4: Float, f5: Float, f6: Float) {
 		if (oiiaTest(ocelot, model)) {
-			ocelot.customEntityData?.let { data ->
-				if (data.getBoolean(TAG_OIIAS)) data.setBoolean(TAG_OIIAS, false)
-			}
+			ocelot.customEntityData?.removeTag(TAG_OIIAS)
 			return
 		}
 		

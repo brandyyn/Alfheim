@@ -253,11 +253,8 @@ object LeashingHandler {
 	
 	var EntityLivingBase.leashedTo: EntityPlayer?
 		get() {
-			val data = customEntityData ?: return null
-			if (!data.hasKey(TAG_LEASHED)) return null
-			val name = data.getString(TAG_LEASHED)
-			if (name.isEmpty()) return null
-			return worldObj?.getPlayerEntityByName(name)
+			if (!isLeashed) return null
+			return worldObj.getPlayerEntityByName(customEntityData.getString(TAG_LEASHED))
 		}
 
 		set(player) {
