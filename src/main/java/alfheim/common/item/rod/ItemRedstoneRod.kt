@@ -9,6 +9,7 @@ import alfheim.common.network.*
 import alfheim.common.network.packet.*
 import cpw.mods.fml.common.*
 import cpw.mods.fml.common.eventhandler.*
+import cpw.mods.fml.common.gameevent.PlayerEvent
 import cpw.mods.fml.common.gameevent.TickEvent.*
 import net.minecraft.block.*
 import net.minecraft.client.renderer.*
@@ -245,9 +246,13 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 			updatePosition(world, x, y, z)
 		}
 		
+		markDirty() // signals' age has changed
 		needsEmptySync = redstoneSignals.isNotEmpty()
 		NetworkService.sendToAll(MessageRedstoneSignalsSync(redstoneSignals))
 	}
+	
+	@Synchronized
+	fun syncTo(player: EntityPlayerMP) = NetworkService.sendTo(MessageRedstoneSignalsSync(redstoneSignals), player)
 	
 	@Synchronized
 	open fun getPower(world: World, x: Int, y: Int, z: Int): Pair<Int, EnumRedstoneType> {
@@ -314,6 +319,12 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 		fun tick(e: WorldTickEvent) {
 			if (e.phase == Phase.END && !e.world.isRemote && e.world.provider.dimensionId == 0)
 				get().tick()
+		}
+		
+		// client keeps signals from previously visited world until told otherwise
+		@SubscribeEvent
+		fun onPlayerLoggedIn(e: PlayerEvent.PlayerLoggedInEvent) {
+			get().syncTo(e.player as? EntityPlayerMP ?: return)
 		}
 	}
 }

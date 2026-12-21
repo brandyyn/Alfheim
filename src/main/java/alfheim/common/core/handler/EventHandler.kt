@@ -9,6 +9,7 @@ import alfheim.api.entity.*
 import alfheim.client.render.world.VisualEffectHandlerClient
 import alfheim.client.render.world.VisualEffectHandlerClient.VisualEffects
 import alfheim.common.achievement.AlfheimAchievements
+import alfheim.common.core.asm.hook.AlfheimHookHandler
 import alfheim.common.core.handler.ragnarok.RagnarokHandler
 import alfheim.common.core.helper.*
 import alfheim.common.core.util.*
@@ -44,7 +45,7 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent
 import net.minecraftforge.event.entity.living.*
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent
 import net.minecraftforge.event.entity.player.*
-import net.minecraftforge.event.world.BlockEvent
+import net.minecraftforge.event.world.*
 import ru.vamig.worldengine.WE_Biome
 import vazkii.botania.api.item.IRelic
 import vazkii.botania.api.recipe.ElvenPortalUpdateEvent
@@ -92,6 +93,9 @@ object EventHandler {
 				NetworkService.sendTo(Message1d(M1d.DEATH_TIMER, AlfheimConfigHandler.deathScreenAddTime.D), player)
 		}
 	}
+	
+	@SubscribeEvent
+	fun onWorldUnload(e: WorldEvent.Unload) = AlfheimHookHandler.onWorldUnload(e.world)
 	
 	@SubscribeEvent
 	fun onEntityJoinWorld(e: EntityJoinWorldEvent) {

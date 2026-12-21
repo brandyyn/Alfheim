@@ -1875,11 +1875,10 @@ object AlfheimHookHandler {
 	@Hook(injectOnExit = true)
 	fun onEntityAdded(world: World, entity: Entity) {
 		if (entity is IMulticollidableEntity) {
-			val list = synchronized(multicollidableByWorld) {
-				multicollidableByWorld.getOrPut(world) { CopyOnWriteArrayList() }
+			synchronized(multicollidableByWorld) {
+				multicollidableByWorld.getOrPut(world) { CopyOnWriteArrayList() }.addIfAbsent(entity)
+				hasAnyMulticollidable = true
 			}
-			if (!list.contains(entity)) list.add(entity)
-			hasAnyMulticollidable = true
 		}
 	}
 	
@@ -1895,6 +1894,14 @@ object AlfheimHookHandler {
 					hasAnyMulticollidable = multicollidableByWorld.isNotEmpty()
 				}
 			}
+		}
+	}
+	
+	// listed entities hold their world, so weak key alone won't let it go
+	fun onWorldUnload(world: World) {
+		synchronized(multicollidableByWorld) {
+			multicollidableByWorld.remove(world)
+			hasAnyMulticollidable = multicollidableByWorld.isNotEmpty()
 		}
 	}
 	

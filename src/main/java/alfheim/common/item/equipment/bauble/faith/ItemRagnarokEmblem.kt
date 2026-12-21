@@ -399,7 +399,6 @@ class ItemRagnarokEmblem: ItemBauble("aesirEmblemWeak"), IBaubleRender, IManaDis
 		@SubscribeEvent
 		fun restoreStolenVillager(e: LivingEvent.LivingUpdateEvent) {
 			val target = e.entity as? EntityVillager ?: return
-			if (target.worldObj.isRemote) return
 			if (target.customEntityData?.getBoolean(TAG_STOLEN) != true) return
 			if (target.worldObj.rand.nextInt(10000) != 0) return
 			target.customEntityData?.setBoolean(TAG_STOLEN, false)
