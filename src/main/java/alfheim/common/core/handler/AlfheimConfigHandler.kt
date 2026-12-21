@@ -202,6 +202,7 @@ object AlfheimConfigHandler: ASJConfigHandler() {
 	var storyLines = 4
 	var timelessProtection = true
 	var triquetrumBlackList = emptyArray<String>()
+	var winterRain = true
 	var wireoverpowered = true
 	lateinit var worldDestroyConfig: Map<Int, Int>
 	
@@ -454,6 +455,7 @@ object AlfheimConfigHandler: ASJConfigHandler() {
 		shedLifespan = loadProp(CATEGORY_GENERAL, "shedLifespan", shedLifespan, false, "Shedded items lifespan in ticks")
 		storyLines = loadProp(CATEGORY_GENERAL, "storyLines", storyLines, false, "Number of lines for story token")
 		timelessProtection = loadProp(CATEGORY_GENERAL, "timelessProtection", timelessProtection, false, "If true, Timeless Ivy won't allow item to break if you have enough mana (instead of post-regen it)")
+		winterRain = loadProp(CATEGORY_GENERAL, "winterRain", winterRain, false, "Set this to false to disable more frequent and longer rain during Wrath of the Winter event")
 		wireoverpowered = loadProp(CATEGORY_GENERAL, "wire.overpowered", wireoverpowered, false, "Allow WireSegal far more power than any one person should have")
 		worldDestroyConfig = loadProp(CATEGORY_GENERAL, "worldDestroyConfig", emptyArray(), false, "List of world destruction types during Ragnarok in form of string 'dimID:type' (types: 0 - none, 1 - only while ginnungagap, 2 - all)", false).map {
 			val (id, type) = it.split(':')

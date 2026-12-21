@@ -649,7 +649,9 @@ object RagnarokHandler {
 		info.thunderTime = 0
 		info.isThundering = false
 
-		NetworkService.sendToDim(Message3d(M3d.WEATHER, if (time == 0) 1.0 else 0.0, time.D, time.D), e.world.provider.dimensionId)
+		// state is constant, so this is only needed for newcomers
+		if (e.phase == TickEvent.Phase.END && e.world.totalWorldTime % 20 == 0L)
+			NetworkService.sendToDim(Message3d(M3d.WEATHER, if (time == 0) 1.0 else 0.0, time.D, time.D), e.world.provider.dimensionId)
 	}
 	
 	@SubscribeEvent

@@ -61,6 +61,14 @@ class WorldProviderNiflheim: WorldProvider() {
 		return super.canBlockFreeze(x, y, z, byWater)
 	}
 	
+	// constant weather instead of overworld's one, changing it every tick would also send it every tick
+	override fun updateWeather() {
+		worldObj.prevRainingStrength = worldObj.rainingStrength
+		worldObj.rainingStrength = 1f
+		worldObj.prevThunderingStrength = worldObj.thunderingStrength
+		worldObj.thunderingStrength = 0f
+	}
+	
 	override fun setSpawnPoint(x: Int, y: Int, z: Int) {
 		if (ASJUtilities.isServer) worldObj.customData.spawnpoint = ChunkCoordinates(x, y, z)
 	}
@@ -104,13 +112,7 @@ class WorldProviderNiflheim: WorldProvider() {
 		@SubscribeEvent
 		fun onWorldTick(e: TickEvent.WorldTickEvent) {
 			if (e.world.provider.dimensionId != dimensionIDNiflheim) return
-		
-			e.world.worldInfo.isRaining = true
-			e.world.rainingStrength = 1f
-		
-			e.world.worldInfo.isThundering = false
-			e.world.thunderingStrength = 0f
-		
+			
 			val iter = mists.values().iterator()
 		
 			for (mist in iter) {
