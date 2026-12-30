@@ -2,14 +2,17 @@ package alfheim.common.potion
 
 import alexsocol.asjlib.onEach
 import alfheim.common.core.handler.AlfheimConfigHandler
-import net.minecraft.entity.EntityLivingBase
+import cpw.mods.fml.common.eventhandler.SubscribeEvent
 import net.minecraft.potion.*
+import net.minecraftforge.event.entity.living.LivingEvent
 
 object PotionChampagne: PotionAlfheim(AlfheimConfigHandler.potionIDChampagne, "champagne", false, 0xFFFFE5)  {
 	
-	override fun isReady(time: Int, amp: Int) = true
-	
-	override fun performEffect(target: EntityLivingBase, amp: Int) {
+	@SubscribeEvent
+	fun apply(e: LivingEvent.LivingUpdateEvent) {
+		val target = e.entityLiving
+		if (!target.isPotionActive(id)) return
+		
 		target.activePotionEffects.iterator().onEach { it as PotionEffect
 			if (!potionTypes[it.potionID].isBadEffect) return@onEach
 			

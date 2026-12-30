@@ -80,7 +80,7 @@ class BlockSnowLayer: BlockMod(Material.snow), IHornHarvestable {
 	override fun quantityDropped(rand: Random?) = 1
 	
 	override fun updateTick(world: World, x: Int, y: Int, z: Int, rand: Random?) {
-		if (!AlfheimCore.winter && world.provider.dimensionId == AlfheimConfigHandler.dimensionIDAlfheim && !world.isRemote && world.rand.nextInt(20) != 0)
+		if (!AlfheimCore.winter && world.provider.dimensionId == AlfheimConfigHandler.dimensionIDAlfheim && !world.isRemote && world.rand.nextInt(20) == 0)
 			world.setBlockToAir(x, y, z)
 	}
 	

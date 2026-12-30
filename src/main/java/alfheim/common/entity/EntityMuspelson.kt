@@ -62,7 +62,7 @@ class EntityMuspelson(world: World?): EntityMob(world), IMuspelheimEntity, IAlfh
 		if (rand.nextInt(100) != 0) return
 		val target = attackTarget ?: entityToAttack as? EntityLivingBase ?: entityLivingToAttack ?: attackingPlayer ?: return
 		
-		if (!target.isEntityAlive) {
+		if (!target.isEntityAlive || target is EntityPlayer && target.capabilities.disableDamage) {
 			attackTarget = null
 			entityToAttack = null
 			entityLivingToAttack = null

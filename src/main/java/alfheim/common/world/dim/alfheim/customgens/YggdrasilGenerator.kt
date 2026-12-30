@@ -48,7 +48,7 @@ object YggdrasilGenerator: WE_CreateChunkGen() {
 	}
 	
 	fun yggFileLines(cx: Int, cz: Int): List<String>? {
-		return javaClass.getResourceAsStream("/assets/${ModInfo.MODID}/schemas/yggdrasil/ygg_${cx}_$cz")?.bufferedReader()?.readLines()
+		return javaClass.getResourceAsStream("/assets/${ModInfo.MODID}/schemas/yggdrasil/ygg_${cx}_$cz")?.use { it.bufferedReader().readLines() }
 	}
 	
 	fun makeHole(data: WE_GeneratorData, cx: Int, cz: Int) {

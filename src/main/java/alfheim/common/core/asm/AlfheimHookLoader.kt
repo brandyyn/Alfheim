@@ -36,6 +36,7 @@ class AlfheimHookLoader: HookLoader() {
 		
 		registerHookContainer("alfheim.common.core.asm.hook.AlfheimHookHandler")
 		if (AlfheimPreConfigHandler.hpHooks) registerHookContainer("alfheim.common.core.asm.hook.AlfheimHPHooks")
+		registerHookContainer("alfheim.common.core.asm.hook.BlockDoubleCamoSimpleHacks")
 		registerHookContainer("alfheim.common.core.asm.hook.Botania18AndUpBackport")
 		registerHookContainer("alfheim.common.core.asm.hook.ElementalDamageAdapter")
 		

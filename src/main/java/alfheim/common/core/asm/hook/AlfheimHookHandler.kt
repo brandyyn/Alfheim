@@ -77,6 +77,7 @@ import net.minecraft.command.*
 import net.minecraft.creativetab.*
 import net.minecraft.enchantment.*
 import net.minecraft.entity.*
+import net.minecraft.entity.EntityLivingBase
 import net.minecraft.entity.ai.*
 import net.minecraft.entity.ai.attributes.*
 import net.minecraft.entity.boss.*
@@ -2200,8 +2201,8 @@ object AlfheimHookHandler {
 	@SideOnly(CLIENT)
 	@JvmStatic
 	@Hook(isMandatory = false, targetMethod = "render")
-	fun preRender(model: ModelOcelot, ocelot: Entity, f1: Float, f2: Float, f3: Float, f4: Float, f5: Float, f6: Float) {
-		if (oiiaTest(ocelot, model)) {
+	fun preRender(model: ModelOcelot, ocelot: Entity?, f1: Float, f2: Float, f3: Float, f4: Float, f5: Float, f6: Float) {
+		if (oiiaTest(ocelot ?: return, model)) {
 			ocelot.entityData.setBoolean(TAG_OIIAS, false)
 			return
 		}
@@ -2223,8 +2224,8 @@ object AlfheimHookHandler {
 	@SideOnly(CLIENT)
 	@JvmStatic
 	@Hook(returnCondition = ON_TRUE)
-	fun setRotationAngles(model: ModelOcelot, f1: Float, f2: Float, f3: Float, f4: Float, f5: Float, f6: Float, ocelot: Entity): Boolean {
-		if (oiiaTest(ocelot, model)) return false
+	fun setRotationAngles(model: ModelOcelot, f1: Float, f2: Float, f3: Float, f4: Float, f5: Float, f6: Float, ocelot: Entity?): Boolean {
+		if (oiiaTest(ocelot ?: return false, model)) return false
 		
 		model.ocelotBody.rotateAngleX = Math.toRadians(90.0).F
 		
@@ -2247,14 +2248,15 @@ object AlfheimHookHandler {
 	@SideOnly(CLIENT)
 	@JvmStatic
 	@Hook(isMandatory = false, targetMethod = "render", injectOnExit = true)
-	fun postRender(model: ModelOcelot, ocelot: Entity, f1: Float, f2: Float, f3: Float, f4: Float, f5: Float, f6: Float) {
-		if (oiiaTest(ocelot, model)) return
+	fun postRender(model: ModelOcelot, ocelot: Entity?, f1: Float, f2: Float, f3: Float, f4: Float, f5: Float, f6: Float) {
+		if (oiiaTest(ocelot ?: return, model)) return
 		
 		AngelicaCompat.glPopMatrix()
 		model.ocelotTail.rotateAngleY = 0f
 		model.ocelotTail2.rotationPointX = 0f
 		model.ocelotTail2.rotateAngleY = 0f
 	}
+	
 	
 	@JvmStatic
 	@Hook(returnCondition = ON_TRUE)
@@ -2335,4 +2337,13 @@ object AlfheimHookHandler {
 	@JvmStatic
 	@Hook(returnCondition = ON_TRUE)
 	fun onWorldDecoration(bdh: BiomeDecorationHandler, event: Decorate) = event.world.provider.dimensionId in AlfheimConfigHandler.flowerGenDimBlacklist
+	
+	
+	@JvmStatic
+	@Hook(returnCondition = ON_TRUE)
+	fun setTarget(m: EntityMagicMissile, e: EntityLivingBase?) = e?.isEntityAlive == false
+	
+	@JvmStatic
+	@Hook(returnCondition = ALWAYS, injectOnExit = true)
+	fun getTargetEntity(m: EntityMagicMissile, @ReturnValue result: EntityLivingBase?): EntityLivingBase? = if (result?.isEntityAlive == true) result else null
 }

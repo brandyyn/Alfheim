@@ -1,13 +1,13 @@
 package alfheim.client.integration.nei.recipes
 
 import alexsocol.asjlib.*
-import alexsocol.asjlib.render.ASJRenderHelper
 import alfheim.api.*
 import alfheim.api.crafting.recipe.RecipeTreeCrafting
 import alfheim.api.lib.LibResourceLocations
 import alfheim.common.block.AlfheimBlocks
 import codechicken.nei.*
 import codechicken.nei.recipe.TemplateRecipeHandler
+import net.minecraft.client.gui.Gui
 import net.minecraft.item.ItemStack
 import net.minecraft.util.StatCollector
 import net.minecraftforge.oredict.OreDictionary
@@ -28,7 +28,7 @@ class RecipeHandlerTreeCrafting: TemplateRecipeHandler() {
 		GL11.glEnable(GL11.GL_BLEND)
 		GL11.glColor4f(1f, 1f, 1f, 0.5F)
 		mc.renderEngine.bindTexture(LibResourceLocations.suffuserOverlay)
-		ASJRenderHelper.drawTexturedModalRect(7, 2, 0, 0, 0, 142, 93)
+		Gui.func_146110_a(13, 31, 0f, 0f, 136, 64, 136f, 64f)
 		HUDHandler.renderManaBar(32, 113, 0x0000FF, 0.75F, (arecipes[recipe] as CachedTreeRecipe).manaUsage, TilePool.MAX_MANA / 10)
 	}
 	

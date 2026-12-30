@@ -1,12 +1,12 @@
 package alfheim.client.integration.nei.recipes
 
 import alexsocol.asjlib.mc
-import alexsocol.asjlib.render.ASJRenderHelper
 import alfheim.api.AlfheimAPI
 import alfheim.api.lib.LibResourceLocations
 import alfheim.common.block.BlockTradePortal
 import codechicken.nei.*
 import codechicken.nei.recipe.TemplateRecipeHandler
+import net.minecraft.client.gui.Gui
 import net.minecraft.client.renderer.entity.RenderItem
 import net.minecraft.client.renderer.texture.TextureMap
 import net.minecraft.item.ItemStack
@@ -62,7 +62,7 @@ class RecipeHandlerTradePortal: TemplateRecipeHandler() {
 		glEnable(GL_BLEND)
 		glColor4f(1f, 1f, 1f, 0.7f)
 		mc.renderEngine.bindTexture(LibResourceLocations.tradePortalOverlay)
-		ASJRenderHelper.drawTexturedModalRect(30, 10, 0, 17, 17, 100, 80)
+		Gui.func_146110_a(33, 11, 0f, 0f, 96, 79, 96f, 79f)
 		glDisable(GL_BLEND)
 		mc.renderEngine.bindTexture(TextureMap.locationBlocksTexture)
 		RenderItem.getInstance().renderIcon(35, 29, BlockTradePortal.textures[1], 48, 48)

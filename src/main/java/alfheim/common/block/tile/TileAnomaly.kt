@@ -43,12 +43,12 @@ class TileAnomaly: TileImmobile() {
 		
 		sub.updateEntity(targets)
 		
-		if (Botania.thaumcraftLoaded && worldObj.rand.nextInt(6000) == 0) spawnWisps()
+		if (Botania.thaumcraftLoaded && !worldObj.isRemote && worldObj.rand.nextInt(6000) == 0 && (subTileName == "Warp" || subTileName == "Lightning")) spawnWisps()
 	}
 	
 	fun spawnWisps() {
-		if (worldObj.isRemote || !worldObj.getBiomeGenForCoords(xCoord, zCoord).let { it is BiomeField || it is BiomePitGiantFlowers || it is BiomeIslandForest || it is BiomePitForest }) return
-		if (subTileName != "Warp" && subTileName != "Lightning") return
+		if (!worldObj.gameRules.getGameRuleBooleanValue("doMobSpawning")) return
+		if (!worldObj.getBiomeGenForCoords(xCoord, zCoord).let { it is BiomeField || it is BiomePitGiantFlowers || it is BiomeIslandForest || it is BiomePitForest }) return
 		
 		repeat(worldObj.rand.nextInt(3) + 1) {
 			EntityList.createEntityByName("Thaumcraft.Wisp", worldObj)?.apply {

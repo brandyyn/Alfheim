@@ -81,7 +81,6 @@ object ClientProxy : CommonProxy() {
 		if (AlfheimConfigHandler.mountEnabled)
 			ClientRegistry.registerKeyBinding(keyLolicorn)
 		
-		MinecraftForgeClient.registerItemRenderer(AlfheimItems.akashicRecords, RenderItemAkashicRecords)
 		MinecraftForgeClient.registerItemRenderer(AlfheimBlocks.anomaly.toItem(), RenderItemAnomaly)
 		MinecraftForgeClient.registerItemRenderer(AlfheimItems.fenrirClaws, RenderItemFenrirClaws)
 		MinecraftForgeClient.registerItemRenderer(AlfheimItems.invisibleFlameLens, RenderLens())
@@ -90,13 +89,13 @@ object ClientProxy : CommonProxy() {
 		MinecraftForgeClient.registerItemRenderer(AlfheimItems.organs, RenderItemOrgans)
 		MinecraftForgeClient.registerItemRenderer(AlfheimBlocks.rainbowFlowerFloating.toItem(), RenderFloatingFlowerRainbowItem)
 		MinecraftForgeClient.registerItemRenderer(AlfheimItems.royalStaff, RenderItemRoyalStaff)
-		MinecraftForgeClient.registerItemRenderer(AlfheimItems.surtrSword, RenderItemSurtrSword)
-		MinecraftForgeClient.registerItemRenderer(AlfheimItems.thrymAxe, RenderItemThrymAxe)
 		MinecraftForgeClient.registerItemRenderer(AlfheimBlocks.yggFlower.toItem(), RenderItemYggFlower)
 		
 		MinecraftForgeClient.registerItemRenderer(AlfheimFluffBlocks.chair.toItem(), RenderItemDoubleCamo<TileChair>(LibRenderIDs.idChair))
 		MinecraftForgeClient.registerItemRenderer(AlfheimFluffBlocks.composite.toItem(), RenderItemDoubleCamo<TileComposite>(LibRenderIDs.idComposite))
+		MinecraftForgeClient.registerItemRenderer(AlfheimFluffBlocks.curtainPlacer.toItem(), RenderItemDoubleCamo<TileCurtainPlacer>(LibRenderIDs.idSimpleDoubleBlock))
 		MinecraftForgeClient.registerItemRenderer(AlfheimFluffBlocks.doubleBlock.toItem(), RenderItemDoubleCamo<TileDoubleBlock>(LibRenderIDs.idDoubleBlock))
+		MinecraftForgeClient.registerItemRenderer(AlfheimFluffBlocks.secretGlass.toItem(), RenderItemSecretGlass)
 		MinecraftForgeClient.registerItemRenderer(AlfheimFluffBlocks.table.toItem(), RenderItemDoubleCamo<TileTable>(LibRenderIDs.idTable))
 		
 		RenderingRegistry.registerBlockHandler(RenderBlockAlfheimPylons)
@@ -209,8 +208,11 @@ object ClientProxy : CommonProxy() {
 			RenderingRegistry.registerEntityRenderingHandler(EntityLolicorn::class.java, RenderEntityLolicorn)
 		
 		if (!AlfheimConfigHandler.minimalGraphics) {
+			MinecraftForgeClient.registerItemRenderer(AlfheimItems.akashicRecords, RenderItemAkashicRecords)
 			MinecraftForgeClient.registerItemRenderer(AlfheimItems.mjolnir, RenderItemMjolnir)
 			MinecraftForgeClient.registerItemRenderer(AlfheimItems.snowSword, RenderItemSnowSword)
+			MinecraftForgeClient.registerItemRenderer(AlfheimItems.surtrSword, RenderItemSurtrSword)
+			MinecraftForgeClient.registerItemRenderer(AlfheimItems.thrymAxe, RenderItemThrymAxe)
 			MinecraftForgeClient.registerItemRenderer(AlfheimItems.volcanoMace, RenderItemVolcanoMace)
 			ClientRegistry.bindTileEntitySpecialRenderer(TileTreeBerry::class.java, RenderTileTreeBerry)
 		}

@@ -24,7 +24,7 @@ import net.minecraft.util.DamageSource
 import net.minecraft.world.World
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent
 import net.minecraftforge.oredict.OreDictionary
-import vazkii.botania.common.block.ModBlocks
+import vazkii.botania.common.block.*
 import vazkii.botania.common.block.subtile.generating.SubTileNarslimmus
 import vazkii.botania.common.block.tile.*
 import vazkii.botania.common.block.tile.mana.TileSpreader
@@ -33,8 +33,7 @@ import vazkii.botania.common.core.handler.SheddingHandler.ShedPattern
 import vazkii.botania.common.core.helper.ItemNBTHelper
 import vazkii.botania.common.crafting.recipe.CompositeLensRecipe
 import vazkii.botania.common.entity.EntityDoppleganger
-import vazkii.botania.common.item.equipment.bauble.ItemFlightTiara
-import vazkii.botania.common.item.equipment.bauble.ItemWaterRing
+import vazkii.botania.common.item.equipment.bauble.*
 import vazkii.botania.common.item.rod.ItemGravityRod
 import java.util.*
 
@@ -272,6 +271,15 @@ fun updatePlayerFlyStatus(item: ItemFlightTiara, event: LivingUpdateEvent?) {
 	startFROM()
 	AANY<EntityPlayer>().capabilities.disableDamage = false
 	startTO()
+	stop()
+}
+
+@HookReplacer
+fun breakBlock(relay: BlockPistonRelay, world: World, x: Int, y: Int, z: Int, block: Block?, meta: Int) {
+	startFROM()
+	POP(2)
+	startTO()
+	POP(1)
 	stop()
 }
 //@formatter:on

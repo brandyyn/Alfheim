@@ -264,6 +264,7 @@ import alfheim.common.item.AlfheimItems.fenrirHelmetRevealing
 import alfheim.common.item.AlfheimItems.fenrirLeggings
 import alfheim.common.item.AlfheimItems.fireGrenade
 import alfheim.common.item.AlfheimItems.flugelSoul
+import alfheim.common.item.AlfheimItems.foodBucket
 import alfheim.common.item.AlfheimItems.gjallarhorn
 import alfheim.common.item.AlfheimItems.gleipnir
 import alfheim.common.item.AlfheimItems.goddesCharm
@@ -2014,6 +2015,10 @@ object AlfheimRecipes {
 						 'I', TERRA_STEEL)
 		recipeTriquetrum = BotaniaAPI.getLatestAddedRecipe()
 		
+		addOreDictRecipe(ItemStack(foodBucket),
+						 "P P", " P ",
+						 'P', paper)
+		
 		val s = AlfheimCore.stupidMode
 		
 		// if no TiC || if Avaritia loaded || if molten Mauftrium is disabled
@@ -2929,6 +2934,8 @@ object AlfheimRecipes {
 		RecipeSorter.register("${ModInfo.MODID}:resonatorTipping", RecipeResonatorTipping::class.java, RecipeSorter.Category.SHAPELESS, "")
 		addRecipe(RecipeStencil)
 		RecipeSorter.register("${ModInfo.MODID}:stencil", RecipeStencil::class.java, RecipeSorter.Category.SHAPELESS, "")
+		addRecipe(RecipeAddFoodToBucket)
+		RecipeSorter.register("${ModInfo.MODID}:addFood", RecipeAddFoodToBucket::class.java, RecipeSorter.Category.SHAPELESS, "")
 		
 		AlfheimAPI.barrelRecipes.add(RecipeWine(RedGrapes.stack, RedWine.stack))
 		AlfheimAPI.barrelRecipes.add(RecipeWineWhite)

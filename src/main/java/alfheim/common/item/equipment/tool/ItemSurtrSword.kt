@@ -3,6 +3,7 @@ package alfheim.common.item.equipment.tool
 import alexsocol.asjlib.PotionEffectU
 import alexsocol.patcher.handler.PlayerReachDistanceHandler
 import alfheim.api.*
+import alfheim.client.core.helper.IconHelper
 import alfheim.common.core.handler.AlfheimConfigHandler
 import alfheim.common.core.util.AlfheimTab
 import alfheim.common.item.equipment.bauble.ItemPendant
@@ -47,7 +48,9 @@ class ItemSurtrSword: ItemSword(AlfheimAPI.SURTR) {
 	
 	override fun getUnlocalizedNameInefficiently(stack: ItemStack) = super.getUnlocalizedNameInefficiently(stack).replace("item\\.".toRegex(), "item.${ModInfo.MODID}:")
 	
-	override fun registerIcons(reg: IIconRegister) = Unit
+	override fun registerIcons(reg: IIconRegister) {
+		itemIcon = IconHelper.forItem(reg, this)
+	}
 	
 	override fun getAttributeModifiers(stack: ItemStack?): Multimap<*, *> {
 		val modifiers = super.getAttributeModifiers(stack)

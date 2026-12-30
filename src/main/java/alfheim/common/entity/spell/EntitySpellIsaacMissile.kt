@@ -21,11 +21,11 @@ class EntitySpellIsaacMissile(world: World): EntityThrowableCopy(world) {
 	var targetEntity: EntityLivingBase?
 		get() {
 			val id = dataWatcher.getWatchableObjectInt(26)
-			val e = worldObj.getEntityByID(id)
-			return e as? EntityLivingBase
+			val e = worldObj.getEntityByID(id) as? EntityLivingBase ?: return null
+			return if (e.isEntityAlive) e else null
 		}
 		set(entity) {
-			dataWatcher.updateObject(26, entity?.entityId ?: -1)
+			dataWatcher.updateObject(26, if (entity?.isEntityAlive == true) entity.entityId else -1)
 		}
 	
 	var targetClass: Class<*>?

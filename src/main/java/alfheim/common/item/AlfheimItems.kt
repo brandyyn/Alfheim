@@ -95,6 +95,7 @@ object AlfheimItems {
 	val flugelHead: Item
 	val flugelHead2: Item
 	val flugelSoul: Item
+	val foodBucket: Item
 	val gaiaSlayer: Item
 	val goddesCharm: Item
 	val gjallarhorn: Item
@@ -247,6 +248,7 @@ object AlfheimItems {
 		flugelHead = ItemHeadFlugel()
 		flugelHead2 = ItemHeadMiku()
 		flugelSoul = ItemFlugelSoul()
+		foodBucket = ItemFoodBucket()
 		gaiaSlayer = ItemGaiaSlayer()
 		goddesCharm = ItemGoddessCharm()
 		gjallarhorn = ItemGjallarhorn()

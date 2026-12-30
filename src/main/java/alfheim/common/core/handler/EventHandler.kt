@@ -9,6 +9,7 @@ import alfheim.api.entity.*
 import alfheim.client.render.world.VisualEffectHandlerClient
 import alfheim.client.render.world.VisualEffectHandlerClient.VisualEffects
 import alfheim.common.achievement.AlfheimAchievements
+import alfheim.common.block.AlfheimBlocks
 import alfheim.common.core.handler.ragnarok.RagnarokHandler
 import alfheim.common.core.helper.*
 import alfheim.common.core.util.*
@@ -32,6 +33,7 @@ import net.minecraft.entity.item.EntityItem
 import net.minecraft.entity.monster.IMob
 import net.minecraft.entity.passive.EntityWolf
 import net.minecraft.entity.player.*
+import net.minecraft.init.Blocks
 import net.minecraft.init.Items
 import net.minecraft.item.ItemStack
 import net.minecraft.potion.*
@@ -485,5 +487,16 @@ object EventHandler {
 		val target = e.target as? EntityWolf ?: return
 		if (!target.isTamed || !ContributorsPrivacyHelper.isCorrect(e.entityPlayer, "GedeonGrays")) return
 		target.func_152115_b(e.entityPlayer.uniqueID.toString())
+	}
+	
+	@SubscribeEvent
+	fun removeIllegalFishingLoot(e: FishingResultEvent) {
+		if (e.hook.worldObj.provider.dimensionId != AlfheimConfigHandler.dimensionIDAlfheim) return
+		
+		e.result = when (e.result?.item) {
+			Items.potionitem              -> ItemStack(ModItems.vial, 1, 1)
+			Blocks.tripwire_hook.toItem() -> ItemStack(AlfheimBlocks.grapesWhite)
+			else                          -> return
+		}
 	}
 }

@@ -1,19 +1,24 @@
 package alfheim.client.render.block
 
 import alfheim.api.lib.LibRenderIDs
+import alfheim.common.block.WorldWrapper
 import alfheim.common.block.tile.TileDoubleCamo
 import net.minecraft.client.renderer.*
-import net.minecraft.world.World
 
 object RenderBlockChair: RenderBlockDoubleCamo(LibRenderIDs.idChair) {
 	
-	override fun renderBlock(world: World?, rb: RenderBlocks, x: Int, y: Int, z: Int, meta: Int, tile: TileDoubleCamo): Boolean {
+	override fun renderBlock(rb: RenderBlocks, x: Int, y: Int, z: Int, meta: Int, tile: TileDoubleCamo): Boolean {
 		val min = 3.0 / 16
 		val max = 13.0 / 16
 		val thicc = 2.0 / 16
 		val offset = 0.001
 		
-		var did = renderIfPossiblePreservingBounds(world, x, y, z, tile.blockBottom, tile.blockBottomMeta) {
+		val oldWorld = rb.blockAccess
+		val wrapper = WorldWrapper(rb.blockAccess)
+		rb.blockAccess = wrapper
+		
+		wrapper.setOverride(x, y, z, tile.blockBottom, tile.blockBottomMeta)
+		var did = renderIfPossiblePreservingBounds(x, y, z, tile.blockBottom, tile.blockBottomMeta) {
 			when (meta) {
 				0       -> {
 					it.setBlockBounds(0.25, 0.0, 0.25, 0.75, 1.0 / 16, 0.75)
@@ -65,7 +70,8 @@ object RenderBlockChair: RenderBlockDoubleCamo(LibRenderIDs.idChair) {
 			true
 		}
 		
-		did = did or renderIfPossiblePreservingBounds(world, x, y, z, tile.blockTop, tile.blockTopMeta) {
+		wrapper.setOverride(x, y, z, tile.blockTop, tile.blockTopMeta)
+		did = did or renderIfPossiblePreservingBounds(x, y, z, tile.blockTop, tile.blockTopMeta) {
 			when (meta) {
 				in 0..5 -> {
 					it.setBlockBounds(min, 0.5, min, max, 0.75, max)
@@ -96,6 +102,8 @@ object RenderBlockChair: RenderBlockDoubleCamo(LibRenderIDs.idChair) {
 			
 			true
 		}
+
+		rb.blockAccess = oldWorld
 		
 		return did
 	}

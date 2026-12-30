@@ -1,9 +1,10 @@
 package alfheim.common.lexicon.page
 
+import alexsocol.asjlib.F
 import alexsocol.asjlib.mc
 import alfheim.api.ModInfo
 import cpw.mods.fml.relauncher.*
-import net.minecraft.client.gui.GuiScreen
+import net.minecraft.client.gui.Gui
 import net.minecraft.init.Blocks
 import net.minecraft.item.ItemStack
 import net.minecraft.item.crafting.FurnaceRecipes
@@ -64,16 +65,16 @@ class PageFurnaceRecipe: PageRecipe {
 		val flameCornerY = gui.top + gui.height / 2 + 5
 		GL11.glEnable(GL11.GL_BLEND)
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA)
-		(gui as GuiScreen).drawTexturedModalRect(flameCornerX, flameCornerY, 0, 0, 16, 16)
+		Gui.func_146110_a(flameCornerX, flameCornerY, 0f, 0f, 16, 16, 32f, 16f)
 		val progress = max(min(renderTicksElapsed * 13 / rTPS, 13), 0)
-		gui.drawTexturedModalRect(flameCornerX, flameCornerY + progress, 16, progress, 16, 16 - progress)
+		Gui.func_146110_a(flameCornerX, flameCornerY + progress, 16f, progress.F, 16, 16 - progress, 32f, 16f)
 		GL11.glDisable(GL11.GL_BLEND)
 		
 		render.bindTexture(manaInfusionOverlay)
 		GL11.glEnable(GL11.GL_BLEND)
 		GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA)
 		GL11.glColor4f(1F, 1F, 1F, 1F)
-		gui.drawTexturedModalRect(gui.left, gui.top, 0, 0, gui.getWidth(), gui.getHeight())
+		Gui.func_146110_a(gui.left, gui.top, 0f, 0f, gui.width, gui.height, 256f, 256f)
 		GL11.glDisable(GL11.GL_BLEND)
 	}
 	

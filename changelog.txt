@@ -3,6 +3,8 @@ Innovations:
  Dimension blacklist for Botania flower and mushroom generation
  Lowered lakes freq in Alfheim worldgen
  3D model for Volcano Mace
+ Enderman spawn in Alfheim
+ Food bucket
 
 Fixes:
  Red stringed watcher
@@ -11,4 +13,7 @@ Fixes:
  Spreaders loosing shot burst on chunk reload
  Giant flowers generating in wrong places 
  Sky rays and rainbow jiggle on walk
+ Magic missiles targeting dead entities
+ Deco blocks render
+ Force relay disappearing on 0-tick move
  Some crashes

@@ -476,7 +476,7 @@ object AlfheimLexiconData {
 		anomaly.setLexiconPages(PageText("0"))
 		for (name in AlfheimAPI.anomalies.keys) {
 			anomaly.setLexiconPages(
-				PageImage("$name.t", ModInfo.MODID + ":textures/gui/entries/Anomaly" + name + ".png"),
+				PageImageSized("$name.t", ModInfo.MODID + ":textures/gui/entries/Anomaly" + name + ".png", 112, 112),
 				if (name != "Lightning")
 					PageText("$name.d")
 				else
@@ -849,7 +849,7 @@ object AlfheimLexiconData {
 		
 		redstoneRelay.setLexiconPages(PageText("0"), PageText("1"), PageManaInfusionRecipe("2", AlfheimRecipes.recipeRedstoneRelay))
 		
-		redStringObserver.setLexiconPages(PageText("0"), PageText("1"), PageCraftingRecipe("2", AlfheimRecipes.recipeRedStringObserver))
+		redStringObserver.setLexiconPages(PageText("0"), PageCraftingRecipe("1", AlfheimRecipes.recipeRedStringObserver))
 		
 		redStringWatcher.setLexiconPages(PageText("0"), PageCraftingRecipe("1", AlfheimRecipes.recipeRedStringWatcher))
 		

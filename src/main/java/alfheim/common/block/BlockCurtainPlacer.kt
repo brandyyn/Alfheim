@@ -10,7 +10,7 @@ import net.minecraft.world.*
 import net.minecraftforge.common.util.ForgeDirection
 import vazkii.botania.common.item.ModItems
 
-class BlockCurtainPlacer: BlockDoubleCamo(MaterialPublic(MapColor.clothColor, opaque = false)) {
+class BlockCurtainPlacer: BlockDoubleCamoSimple(MaterialPublic(MapColor.clothColor, opaque = false)) {
 	
 	init {
 		setBlockName("CurtainPlacer")
@@ -36,22 +36,6 @@ class BlockCurtainPlacer: BlockDoubleCamo(MaterialPublic(MapColor.clothColor, op
 	
 	override fun onBlockActivated(world: World, x: Int, y: Int, z: Int, player: EntityPlayer, side: Int, hitX: Float, hitY: Float, hitZ: Float) =
 		if (world.getBlockMetadata(x, y, z) != 0) false else super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ)
-	
-	override fun shouldSideBeRendered(world: IBlockAccess, x: Int, y: Int, z: Int, side: Int): Boolean {
-		val default = super.shouldSideBeRendered(world, x, y, z, side)
-		if (y <= 0 || y >= world.height) return default
-		
-		val sideThis = ForgeDirection.getOrientation(side)
-		val sideThat = sideThis.opposite
-		
-		val tileThis = world.getTileEntity(x + sideThat.offsetX, y + sideThat.offsetY, z + sideThat.offsetZ) as? TileCurtainPlacer ?: return default
-		val tileThat = world.getTileEntity(x, y, z) as? TileCurtainPlacer ?: return default
-		
-		val block_src = if (sideThis.ordinal == topSide(world, x + sideThat.offsetX, y + sideThat.offsetY, z + sideThat.offsetZ)) tileThis.blockTop else tileThis.blockBottom
-		val block_adj = if (sideThat.ordinal == topSide(world, x, y, z)) tileThat.blockTop else tileThat.blockBottom
-		
-		return !(block_src.isOpaqueCube == block_adj.isOpaqueCube && block_src.renderBlockPass == block_adj.renderBlockPass)
-	}
 	
 	override fun topSide(world: IBlockAccess, x: Int, y: Int, z: Int): Int {
 		val currentMeta = world.getBlockMetadata(x, y, z)

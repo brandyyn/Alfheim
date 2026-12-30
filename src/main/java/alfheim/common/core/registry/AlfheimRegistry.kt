@@ -101,7 +101,7 @@ object AlfheimRegistry {
 		PotionBerserk
 		PotionBleeding
 		PotionButterShield
-		PotionChampagne
+		PotionChampagne.eventForge()
 		PotionDeathMark
 		PotionAlfheim(AlfheimConfigHandler.potionIDDecay, "decay", true, 0x553355)
 		PotionEdgeLife.eventForge()

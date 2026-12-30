@@ -18,6 +18,7 @@ import net.minecraft.item.ItemStack
 import net.minecraft.util.*
 import net.minecraft.world.*
 import net.minecraftforge.client.ForgeHooksClient
+import net.minecraftforge.common.util.ForgeDirection
 import net.minecraftforge.event.entity.player.ItemTooltipEvent
 import vazkii.botania.api.lexicon.ILexiconable
 import vazkii.botania.api.wand.IWandable
@@ -187,8 +188,8 @@ abstract class BlockDoubleCamo(material: Material = Material.wood, val info: Boo
 	override fun isOpaqueCube() = false
 	override fun renderAsNormalBlock() = false
 	override fun registerBlockIcons(reg: IIconRegister) = Unit
-	override fun getIcon(side: Int, meta: Int) = null
-	override fun getIcon(world: IBlockAccess?, x: Int, y: Int, z: Int, side: Int) = null
+	override fun getIcon(side: Int, meta: Int): IIcon? = null
+	override fun getIcon(world: IBlockAccess, x: Int, y: Int, z: Int, side: Int): IIcon? = null
 	override fun getEntry(world: World?, x: Int, y: Int, z: Int, player: EntityPlayer?, lexicon: ItemStack?) = AlfheimLexiconData.dumbDecor
 	
 	companion object {
@@ -198,7 +199,7 @@ abstract class BlockDoubleCamo(material: Material = Material.wood, val info: Boo
 		}
 		
 		@SubscribeEvent
-		fun provideCompositeDetails(e: ItemTooltipEvent) {
+		fun provideComponentsDetails(e: ItemTooltipEvent) {
 			val block = e.itemStack?.block as? BlockDoubleCamo ?: return
 			if (!block.info) return
 			
@@ -213,8 +214,35 @@ abstract class BlockDoubleCamo(material: Material = Material.wood, val info: Boo
 				return
 			}
 			
-			addStringToTooltip(list, ItemStack(tile.blockTop, 1, tile.blockTopMeta).displayName)
-			addStringToTooltip(list, ItemStack(tile.blockBottom, 1, tile.blockBottomMeta).displayName)
+			addStringToTooltip(list, tile.blockTop.toItem()?.let { ItemStack(it, 1, tile.blockTopMeta).displayName } ?: tile.blockTop.localizedName ?: "N/A")
+			addStringToTooltip(list, tile.blockBottom.toItem()?.let { ItemStack(it, 1, tile.blockBottomMeta).displayName } ?: tile.blockBottom.localizedName ?: "N/A")
 		}
+	}
+}
+
+abstract class BlockDoubleCamoSimple(material: Material): BlockDoubleCamo(material) {
+	
+	override fun shouldSideBeRendered(world: IBlockAccess, x: Int, y: Int, z: Int, side: Int): Boolean {
+		val dirThis = ForgeDirection.getOrientation(side)
+		val dirThat = dirThis.opposite
+
+		val default = super.shouldSideBeRendered(world, x, y, z, side)
+		if (y <= 0 || y >= world.height) return default
+
+		val blockThat = world.getBlock(x, y, z) as? BlockDoubleCamo ?: return default
+
+		val tileThis = world.getTileEntity(x - dirThis.offsetX, y - dirThis.offsetY, z - dirThis.offsetZ) as? TileDoubleCamo ?: return default
+		val tileThat = world.getTileEntity(x, y, z) as? TileDoubleCamo ?: return default
+
+		val block_src = if (dirThis.ordinal == topSide(world, x - dirThis.offsetX, y - dirThis.offsetY, z - dirThis.offsetZ)) tileThis.blockTop else tileThis.blockBottom
+		val block_adj = if (dirThat.ordinal == blockThat.topSide(world, x, y, z)) tileThat.blockTop else tileThat.blockBottom
+
+		return !(block_src.isOpaqueCube == block_adj.isOpaqueCube && block_src.renderBlockPass == block_adj.renderBlockPass)
+	}
+
+	companion object {
+		var renderingTop: Boolean? = null
+		var currentTopSide = -1
+		var skipSides = BooleanArray(6) { false }
 	}
 }

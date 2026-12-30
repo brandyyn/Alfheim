@@ -6,6 +6,7 @@ import alfheim.api.lib.LibResourceLocations
 import alfheim.client.model.item.ModelSurtrSword
 import net.minecraft.item.ItemStack
 import net.minecraftforge.client.IItemRenderer
+import net.minecraftforge.client.IItemRenderer.ItemRenderType.*
 import org.lwjgl.opengl.GL11.*
 
 object RenderItemSurtrSword: IItemRenderer {
@@ -17,15 +18,21 @@ object RenderItemSurtrSword: IItemRenderer {
 	
 	override fun renderItem(type: IItemRenderer.ItemRenderType?, item: ItemStack?, vararg data: Any?) {
 		glPushMatrix()
-		
-		if (type == IItemRenderer.ItemRenderType.INVENTORY) {
-			glScalef(8f)
-			glRotatef(45f, 0f, 0f, 1f)
-			glTranslatef(1.4f, 0.75f, 0f)
-		} else {
-			glRotatef(-135f, 0f, 0f, 1f)
-			glTranslatef(-0.7f, 0f, 0f)
-		}
+
+        when (type) {
+            INVENTORY -> {
+                glScalef(8f)
+                glRotatef(45f, 0f, 0f, 1f)
+                glTranslatef(1.4f, 0.75f, 0f)
+            }
+            ENTITY -> {
+				glRotatef(135f, 0f, 0f, 1f)
+				glTranslatef(0.1f, 0.1f, 0f)
+			} else -> {
+                glRotatef(-135f, 0f, 0f, 1f)
+                glTranslatef(-0.7f, 0f, 0f)
+            }
+        }
 		
 		mc.renderEngine.bindTexture(LibResourceLocations.surtrSword)
 		ModelSurtrSword.render(0.0625f)

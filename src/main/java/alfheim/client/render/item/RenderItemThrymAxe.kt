@@ -6,6 +6,7 @@ import alfheim.client.model.item.ModelThrymAxe
 import alfheim.common.entity.boss.primal.EntityThrym
 import net.minecraft.item.ItemStack
 import net.minecraftforge.client.IItemRenderer
+import net.minecraftforge.client.IItemRenderer.ItemRenderType.*
 import org.lwjgl.opengl.GL11.*
 import kotlin.math.min
 
@@ -18,18 +19,26 @@ object RenderItemThrymAxe: IItemRenderer {
 	
 	override fun renderItem(type: IItemRenderer.ItemRenderType?, item: ItemStack?, vararg data: Any?) {
 		glPushMatrix()
-		
-		if (type == IItemRenderer.ItemRenderType.INVENTORY) {
-			glScalef(8f)
-			glRotatef(45f, 0f, 0f, 1f)
-			glTranslatef(1.5f, 0.5f, 0f)
-		} else {
-			glRotatef(-150f, 0f, 0f, 1f)
-			glTranslatef(-0.7f, 0f, 0f)
-		}
+
+        when (type) {
+            INVENTORY -> {
+                glScalef(8f)
+                glRotatef(45f, 0f, 0f, 1f)
+                glTranslatef(1.5f, 0.5f, 0f)
+            }
+			ENTITY -> {
+				glRotatef(180f, 1f, 0f, 0f)
+				glRotatef(45f, 0f, 0f, 1f)
+				glTranslatef(-0.1f, 0.1f, 0f)
+			}
+            else -> {
+                glRotatef(-150f, 0f, 0f, 1f)
+                glTranslatef(-0.7f, 0f, 0f)
+            }
+        }
 		glRotatef(95f, 0f, 1f, 0f)
 		
-		if (type == IItemRenderer.ItemRenderType.EQUIPPED) run {
+		if (type == EQUIPPED) run {
 			val host = data.getOrNull(1) as? EntityThrym ?: return@run
 			val ult = host.ultAnimationTicks
 			

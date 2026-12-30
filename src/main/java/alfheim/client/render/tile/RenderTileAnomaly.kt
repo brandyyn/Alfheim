@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer
 import net.minecraft.tileentity.TileEntity
 import net.minecraft.util.Vec3
 import org.lwjgl.opengl.GL11.*
+import kotlin.math.abs
 
 // Render from Thaumcraft nodes by Azanor
 object RenderTileAnomaly: TileEntitySpecialRenderer() {
@@ -30,7 +31,7 @@ object RenderTileAnomaly: TileEntitySpecialRenderer() {
 		glTranslated(sub.x + 0.5, sub.y + 0.5, sub.z + 0.5)
 		
 		val strip = AlfheimAPI.getAnomaly(tile.subTileName).strip
-		val frame = System.nanoTime().div(40000000L).plus(tile.seed).rem(32).I
+		val frame = System.nanoTime().div(40000000L).plus(abs(tile.seed)).rem(32).I
 		
 		renderFacingStrip(strip, frame)
 		

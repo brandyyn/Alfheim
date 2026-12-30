@@ -65,7 +65,7 @@ class EntitySubspace: EntityThrowableCopy {
 	constructor(world: World, thrower: EntityLivingBase): super(world, thrower)
 	
 	init {
-		setSize(0f, 0f)
+		setSize(0.1f, 0.1f) // wtf why it does not render on 0f ???
 	}
 	
 	override fun onUpdate() {

@@ -13,7 +13,7 @@ import net.minecraftforge.common.util.ForgeDirection
 
 object RenderBlockComposite: RenderBlockDoubleCamo(LibRenderIDs.idComposite) {
 	
-	override fun renderBlock(world: World?, rb: RenderBlocks, x: Int, y: Int, z: Int, meta: Int, tile: TileDoubleCamo): Boolean {
+	override fun renderBlock(rb: RenderBlocks, x: Int, y: Int, z: Int, meta: Int, tile: TileDoubleCamo): Boolean {
 		if (tile !is TileComposite) return false
 		
 		val step = 1.0 / tile.size

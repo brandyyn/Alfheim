@@ -40,7 +40,7 @@ object RenderItemSnowSword: IItemRenderer {
 			data.firstOrNull { it is EntityPlayer }?.let {
 				it as EntityPlayer
 				if (it.isBlocking) {
-					glRotatef(-90f, 0f, 1f, 0f)
+					glRotatef(if (type == EQUIPPED_FIRST_PERSON) 90f else -90f, 0f, 1f, 0f)
 					glTranslated(-0.1, -0.2, -0.15)
 				}
 			}

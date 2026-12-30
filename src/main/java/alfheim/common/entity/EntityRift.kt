@@ -16,6 +16,7 @@ import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.util.DamageSource
 import net.minecraft.world.World
 import net.minecraftforge.client.event.RenderWorldLastEvent
+import net.minecraftforge.event.entity.EntityEvent
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL20
 import vazkii.botania.client.core.handler.ClientTickHandler
@@ -207,8 +208,9 @@ class EntityRift(world: World): Entity(world) {
 				val mob = try {
 					(EntityList.stringToClassMapping.values as MutableCollection<Class<out Entity>>).filter {
 						EntityLiving::class.java.isAssignableFrom(it) && !IBossDisplayData::class.java.isAssignableFrom(it)
-					}.random(rand)!!.getConstructor(World::class.java).newInstance(mc.theWorld) as EntityLiving
+					}.random(rand)!!.also { randToSwap = rand }.getConstructor(World::class.java).newInstance(mc.theWorld) as EntityLiving
 				} catch (e: Exception) {
+					randToSwap = rand
 					EntitySkeleton(mc.theWorld).apply { skeletonType = 1 }
 				}
 				
@@ -222,6 +224,14 @@ class EntityRift(world: World): Entity(world) {
 				
 				glPopMatrix()
 			}
+		}
+		
+		var randToSwap: Random? = null
+		
+		@SubscribeEvent
+		fun onEntityInit(e: EntityEvent.EntityConstructing) {
+			e.entity.rand = randToSwap ?: return
+			randToSwap = null
 		}
 	}
 }
