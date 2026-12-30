@@ -9,6 +9,7 @@ import alfheim.common.network.*
 import alfheim.common.network.packet.*
 import cpw.mods.fml.common.*
 import cpw.mods.fml.common.eventhandler.*
+import cpw.mods.fml.common.gameevent.PlayerEvent
 import cpw.mods.fml.common.gameevent.TickEvent.*
 import net.minecraft.block.*
 import net.minecraft.client.renderer.*
@@ -212,6 +213,7 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 			val signal = RedstoneSignal(worldObj.provider.dimensionId, x, y, z, duration, strength, type)
 			if (signal in redstoneSignals) redstoneSignals.remove(signal)
 			redstoneSignals.add(signal)
+			markDirty()
 			updatePosition(worldObj, x, y, z)
 			true
 		} else {
@@ -221,6 +223,8 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 	
 	@Synchronized
 	open fun tick() {
+		if (redstoneSignals.isEmpty()) return
+		
 		// CMEs are amazing (c) Vazkii
 		redstoneSignals.toMutableSet().forEach { rs ->
 			val (dim, x, y, z) = rs
@@ -232,12 +236,18 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 			updatePosition(world, x, y, z)
 		}
 		
+		markDirty()
 		NetworkService.sendToAll(MessageRedstoneSignalsSync(redstoneSignals))
 	}
 	
 	@Synchronized
+	fun syncTo(player: EntityPlayerMP) = NetworkService.sendTo(MessageRedstoneSignalsSync(redstoneSignals), player)
+	
+	@Synchronized
 	open fun getPower(world: World, x: Int, y: Int, z: Int): Pair<Int, EnumRedstoneType> {
-		val signal = redstoneSignals.firstOrNull { (dim, sx, sy, sz) -> dim == world.provider.dimensionId && x == sx && sy == y && sz == z } ?: return 0 to EnumRedstoneType.NONE
+		if (redstoneSignals.isEmpty()) return NO_POWER
+		
+		val signal = redstoneSignals.firstOrNull { (dim, sx, sy, sz) -> dim == world.provider.dimensionId && x == sx && sy == y && sz == z } ?: return NO_POWER
 		return signal.strength to signal.type
 	}
 	
@@ -262,6 +272,7 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 	companion object {
 		
 		const val ID = "${ModInfo.MODID}_RedstoneSignalHandler"
+		val NO_POWER = 0 to EnumRedstoneType.NONE
 		
 		init {
 			eventFML()
@@ -286,9 +297,13 @@ open class RedstoneSignalHandler(datakey: String = ID): WorldSavedData(datakey) 
 			if (e.phase == Phase.END && !e.world.isRemote && e.world.provider.dimensionId == 0)
 				get().tick()
 		}
+		
+		// clear signals from previous world
+		@SubscribeEvent
+		fun onPlayerLoggedIn(e: PlayerEvent.PlayerLoggedInEvent) {
+			get().syncTo(e.player as? EntityPlayerMP ?: return)
+		}
 	}
-	
-	override fun isDirty() = true
 }
 
 object RedstoneSignalHandlerClient: RedstoneSignalHandler("$ID-Client")
@@ -296,7 +311,7 @@ object RedstoneSignalHandlerClient: RedstoneSignalHandler("$ID-Client")
 object RedstoneSignalHandlerDummy: RedstoneSignalHandler("$ID-Dummy") {
 	override fun addSignal(worldObj: World, x: Int, y: Int, z: Int, duration: Int, strength: Int, type: EnumRedstoneType) = false
 	override fun tick() = Unit
-	override fun getPower(world: World, x: Int, y: Int, z: Int) = 0 to EnumRedstoneType.NONE
+	override fun getPower(world: World, x: Int, y: Int, z: Int) = NO_POWER
 	override fun isDirty() = false
 	override fun readFromNBT(nbt: NBTTagCompound) = Unit
 	override fun writeToNBT(nbt: NBTTagCompound) = Unit

@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.texture.IIconRegister
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.init.Blocks
 import net.minecraft.item.ItemStack
+import net.minecraft.util.MovingObjectPosition
 import net.minecraft.world.World
 import net.minecraftforge.client.event.DrawBlockHighlightEvent
 import vazkii.botania.api.lexicon.ILexiconable
@@ -45,6 +46,8 @@ class BlockBarrier: BlockMod(Material.cake), ILexiconable {
 		
 		@SubscribeEvent
 		fun onHighlight(e: DrawBlockHighlightEvent) {
+			if (e.target == null || e.target.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) return
+			if (e.player.capabilities.isCreativeMode && !e.isCanceled) return
 			if (mc.theWorld.getBlock(e.target.blockX, e.target.blockY, e.target.blockZ) === AlfheimBlocks.barrier) e.isCanceled = !e.player.capabilities.isCreativeMode
 		}
 	}

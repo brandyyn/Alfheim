@@ -168,16 +168,17 @@ object RagnarokHandler {
 			return
 		}
 		
-		server.configurationManager.playerEntityList.forEach { player -> player as EntityPlayerMP
-			if (winter && KnowledgeSystem.know(player, Knowledge.NIFLHEIM))
-				KnowledgeSystem.learn(player, Knowledge.NIFLHEIM_POST, AlfheimLexiconData.abyss)
-			
-			if ((summer || ragnarok) && KnowledgeSystem.know(player, Knowledge.NIFLHEIM_POST))
-				KnowledgeSystem.learn(player, Knowledge.MUSPELHEIM, AlfheimLexiconData.abyss)
-			
-			if (!summer && ragnarok && KnowledgeSystem.know(player, Knowledge.MUSPELHEIM))
-				KnowledgeSystem.learn(player, Knowledge.MUSPELHEIM_POST, AlfheimLexiconData.abyss)
-		}
+		if (winter || summer || ragnarok)
+			server.configurationManager.playerEntityList.forEach { player -> player as EntityPlayerMP
+				if (winter && KnowledgeSystem.know(player, Knowledge.NIFLHEIM))
+					KnowledgeSystem.learn(player, Knowledge.NIFLHEIM_POST, AlfheimLexiconData.abyss)
+				
+				if ((summer || ragnarok) && KnowledgeSystem.know(player, Knowledge.NIFLHEIM_POST))
+					KnowledgeSystem.learn(player, Knowledge.MUSPELHEIM, AlfheimLexiconData.abyss)
+				
+				if (!summer && ragnarok && KnowledgeSystem.know(player, Knowledge.MUSPELHEIM))
+					KnowledgeSystem.learn(player, Knowledge.MUSPELHEIM_POST, AlfheimLexiconData.abyss)
+			}
 		
 		if (winter) ++winterTicks
 		
@@ -649,7 +650,8 @@ object RagnarokHandler {
 		info.thunderTime = 0
 		info.isThundering = false
 
-		NetworkService.sendToDim(Message3d(M3d.WEATHER, if (time == 0) 1.0 else 0.0, time.D, time.D), e.world.provider.dimensionId)
+		if (e.phase == TickEvent.Phase.END && e.world.totalWorldTime % 20 == 0L)
+			NetworkService.sendToDim(Message3d(M3d.WEATHER, if (time == 0) 1.0 else 0.0, time.D, time.D), e.world.provider.dimensionId)
 	}
 	
 	@SubscribeEvent
@@ -1052,6 +1054,7 @@ object RagnarokHandler {
 	@SubscribeEvent
 	@SideOnly(Side.CLIENT)
 	fun fogColor(e: EntityViewRenderEvent.FogColors) {
+		if (!summer && !ragnarok) return
 		if ((mc.thePlayer.getActivePotionEffect(Potion.blindness)?.duration ?: 0) >= 20) return
 		
 		if (summer && mc.theWorld.provider.dimensionId == AlfheimConfigHandler.dimensionIDAlfheim && blizzards.any { it.contains(mc.thePlayer.posX.mfloor(), mc.thePlayer.posZ.mfloor()) }) {

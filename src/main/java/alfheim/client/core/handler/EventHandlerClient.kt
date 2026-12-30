@@ -19,6 +19,7 @@ import alfheim.common.core.handler.AlfheimConfigHandler
 import alfheim.common.core.helper.ContributorsPrivacyHelper
 import alfheim.common.crafting.recipe.workbench.RecipeSaveIvy
 import alfheim.common.item.equipment.bauble.ItemElvenDisguise
+import alfheim.common.item.equipment.bauble.ItemSerenade
 import alfheim.common.network.NetworkService
 import alfheim.common.network.packet.MessageKeyBindS
 import baubles.common.lib.PlayerHandler
@@ -41,6 +42,7 @@ import vazkii.botania.client.core.handler.ClientTickHandler
 import vazkii.botania.common.Botania
 import vazkii.botania.common.item.ModItems
 import vazkii.botania.common.item.equipment.bauble.ItemMonocle
+import java.lang.ref.WeakReference
 
 object EventHandlerClient {
 	
@@ -61,6 +63,9 @@ object EventHandlerClient {
 	fun onDisconnect(e: ClientDisconnectionFromServerEvent) {
 		TimeStopSystemClient.clear()
 		PlayerSegmentClient.party = null
+		ItemSerenade.wearers.clear()
+		lastHandSkinPlayer = null
+		lastHandSkinTick = Long.MIN_VALUE
 	}
 	
 	@SubscribeEvent
@@ -123,10 +128,20 @@ object EventHandlerClient {
 		RenderEntityLeftHand.render(e)
 	}
 	
+	private var lastHandSkinTick = Long.MIN_VALUE
+	private var lastHandSkinPlayer: WeakReference<AbstractClientPlayer>? = null
+
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	@SideOnly(Side.CLIENT)
 	fun onHandRender(e: RenderHandEvent) {
-		bindCustomSkin(mc.thePlayer)
+		val player = mc.thePlayer ?: return
+		val world = mc.theWorld ?: return
+		val tick = world.totalWorldTime
+		val cached = lastHandSkinPlayer?.get()
+		if (tick == lastHandSkinTick && cached === player) return
+		lastHandSkinTick = tick
+		if (cached !== player) lastHandSkinPlayer = WeakReference(player)
+		bindCustomSkin(player)
 	}
 	
 	fun bindCustomSkin(player: AbstractClientPlayer) {
@@ -302,6 +317,8 @@ object EventHandlerClient {
 	}
 	
 	fun renderParticles(ticks: Double) {
+		if (EntityFeatherFx.renderQueue.isEmpty() && EntityBloodFx.renderQueue.isEmpty() && EntityVoxelFX.renderQueue.isEmpty()) return
+		
 		mc.entityRenderer.enableLightmap(ticks)
 		RenderHelper.disableStandardItemLighting()
 		glColor4f(1f, 1f, 1f, 1f)

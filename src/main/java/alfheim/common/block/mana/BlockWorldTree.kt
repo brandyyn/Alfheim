@@ -13,6 +13,7 @@ import net.minecraft.block.material.Material
 import net.minecraft.client.renderer.texture.IIconRegister
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
+import net.minecraft.util.MovingObjectPosition.MovingObjectType
 import net.minecraft.world.World
 import net.minecraftforge.client.event.RenderGameOverlayEvent
 import vazkii.botania.api.wand.IWandable
@@ -56,8 +57,11 @@ class BlockWorldTree: BlockContainerMod(Material.wood), IWandable {
 		fun onDrawScreenPost(e: RenderGameOverlayEvent.Post) {
 			if (e.type != RenderGameOverlayEvent.ElementType.ALL) return
 			val pos = mc.objectMouseOver ?: return
-			val (hitX, hitY, hitZ) = Vector3(pos.hitVec ?: return).sub(pos.blockX, pos.blockY, pos.blockZ).mul(16).F
+			if (pos.typeOfHit != MovingObjectType.BLOCK) return
+			val hitVec = pos.hitVec ?: return
+			if (mc.theWorld.getBlock(pos.blockX, pos.blockY, pos.blockZ) !== AlfheimBlocks.worldTree) return
 			val tile = mc.theWorld.getTileEntity(pos.blockX, pos.blockY, pos.blockZ) as? TileWorldTree ?: return
+			val (hitX, hitY, hitZ) = Vector3(hitVec).sub(pos.blockX, pos.blockY, pos.blockZ).mul(16).F
 			val idHover = TileWorldTree.appleCoords.indexOfFirst { hitX in it.first && hitY in it.second && hitZ in it.third }
 			if (idHover == -1) return
 			

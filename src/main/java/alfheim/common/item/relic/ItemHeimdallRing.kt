@@ -35,13 +35,13 @@ class ItemHeimdallRing: ItemRelicBauble("HeimdallRing") {
 		if (RagnarokHandler.blockedPowers[4]) return
 		
 		val player = e.entityLiving as? EntityPlayer ?: return
+		if (player.heldItem?.item !== Items.ender_eye) return
 		getHeimdallRing(player) ?: return
 		
 		leadToDungeon(player)
 	}
 	
 	fun leadToDungeon(player: EntityPlayer) {
-		if (player.heldItem?.item !== Items.ender_eye) return
 		val pos = player.worldObj.findClosestStructure("Stronghold", player.posX.mfloor(), player.posY.mfloor(), player.posZ.mfloor()) ?: return
 		val m = Vector3(pos.chunkPosX, pos.chunkPosY, pos.chunkPosZ).sub(player.posX, player.posY, player.posZ).normalize()
 		

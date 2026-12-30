@@ -27,9 +27,9 @@ object PotionPriorityTarget: PotionAlfheim(AlfheimConfigHandler.potionIDPriority
 	
 	const val TAG_PT = "${ModInfo.MODID}.PriorityTarget"
 	
-	fun hasPriorityTarget(target: EntityLivingBase) = target.entityData.hasKey(TAG_PT)
+	fun hasPriorityTarget(target: EntityLivingBase) = target.customEntityData?.hasKey(TAG_PT) == true
 	
-	fun getPriorityTarget(target: EntityLivingBase) = target.entityData.getString(TAG_PT)!!
+	fun getPriorityTarget(target: EntityLivingBase) = target.customEntityData?.getString(TAG_PT) ?: ""
 	
 	fun applyTo(target: EntityLivingBase, pm: EntityLivingBase, duration: Int) {
 		pm.addPotionEffect(PotionEffectU(id, duration))
@@ -42,7 +42,7 @@ object PotionPriorityTarget: PotionAlfheim(AlfheimConfigHandler.potionIDPriority
 	
 	override fun removeAttributesModifiersFromEntity(target: EntityLivingBase, map: BaseAttributeMap?, mod: Int) {
 		super.removeAttributesModifiersFromEntity(target, map, mod)
-		target.entityData.removeTag(TAG_PT)
+		target.customEntityData?.removeTag(TAG_PT)
 		
 		if (target is EntityPlayerMP)
 			NetworkService.sendTo(Message2d(M2d.PRIOTGT, 0.0, 0.0), target)

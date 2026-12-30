@@ -6,6 +6,7 @@ import alexsocol.asjlib.render.*
 import alfheim.api.ModInfo
 import alfheim.api.lib.LibShaderIDs
 import alfheim.client.render.world.SpellVisualizations
+import alfheim.common.core.asm.hook.AlfheimHookHandler
 import cpw.mods.fml.common.eventhandler.SubscribeEvent
 import cpw.mods.fml.relauncher.*
 import net.minecraft.client.renderer.entity.RenderManager
@@ -89,12 +90,17 @@ class EntityRift(world: World): Entity(world) {
 		@SideOnly(Side.CLIENT)
 		@SubscribeEvent
 		fun renderRifts(e: RenderWorldLastEvent) {
+			if (AlfheimHookHandler.clientRifts.isEmpty()) return
+			
+			val world = mc.theWorld
+			val rifts = AlfheimHookHandler.clientRifts.filter { it.worldObj === world }
+			if (rifts.isEmpty()) return
+			
 			glPushMatrix()
 			ASJRenderHelper.interpolatedTranslationReverse(mc.thePlayer)
 			
-			mc.theWorld.loadedEntityList.filterIsInstance<EntityRift>().sortedByDescending {
-				Vector3.entityDistance(it, mc.renderViewEntity)
-			}.forEach {
+			val ordered = if (rifts.size > 1) rifts.sortedByDescending { Vector3.entityDistance(it, mc.renderViewEntity) } else rifts
+			ordered.forEach {
 				val rand = Random(it.entityId.toLong())
 				
 				glPushMatrix()

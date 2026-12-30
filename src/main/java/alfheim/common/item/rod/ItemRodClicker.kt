@@ -293,7 +293,11 @@ class NoNetFakePlayer(world: World, profile: GameProfile): EntityPlayer(world, p
 	
 	companion object {
 		val cache = HashMap<GameProfile, NoNetFakePlayer>()
-		operator fun get(world: World, profile: GameProfile) = cache.computeIfAbsent(profile) { NoNetFakePlayer(world, profile) }
+		operator fun get(world: World, profile: GameProfile): NoNetFakePlayer {
+			val cached = cache[profile]
+			if (cached != null && cached.worldObj === world) return cached
+			return NoNetFakePlayer(world, profile).also { cache[profile] = it }
+		}
 	}
 }
 

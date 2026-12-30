@@ -269,6 +269,7 @@ object CardinalSystem {
 		}
 		
 		fun tick() {
+			if (playerSegments.isEmpty()) return
 			try {
 				playerSegments.forEach { (name, segment) ->
 					for (spell in segment.coolDown.keys) {
@@ -277,11 +278,11 @@ object CardinalSystem {
 						if (time > 0) segment.coolDown[spell] = time - 1
 					}
 					
-					val player = MinecraftServer.getServer().configurationManager.func_152612_a(segment.userName)
-					if (player != null) {
-						if (segment.init > 0) --segment.init
-						else {
-							if (segment.ids != 0 && segment.castableSpell != null) {
+					if (segment.init > 0 || segment.ids != 0 || segment.castableSpell != null) {
+						val player = MinecraftServer.getServer().configurationManager.func_152612_a(segment.userName)
+						if (player != null) {
+							if (segment.init > 0) --segment.init
+							else if (segment.ids != 0 && segment.castableSpell != null) {
 								try {
 									NetworkService.sendTo(Message2d(M2d.COOLDOWN, segment.ids.D, performCast(player, segment.ids shr 28 and 0xF, segment.ids and 0xFFFFFFF).D), player)
 								} finally {
@@ -290,11 +291,11 @@ object CardinalSystem {
 									segment.castableSpell = null
 								}
 							}
+						} else {
+							segment.ids = 0
+							segment.init = 0
+							segment.castableSpell = null
 						}
-					} else {
-						segment.ids = 0
-						segment.init = 0
-						segment.castableSpell = null
 					}
 				}
 			} catch (e: Throwable) {
@@ -937,8 +938,11 @@ object CardinalSystem {
 		}
 		
 		fun tick() {
+			if (tsAreas.isEmpty()) return
 			var tsa: TimeStopArea
-			for ((dim, tsas) in tsAreas) {
+			val mapIt = tsAreas.entries.iterator()
+			while (mapIt.hasNext()) {
+				val (dim, tsas) = mapIt.next()
 				val i = tsas.iterator()
 				while (i.hasNext()) {
 					tsa = i.next()
@@ -947,11 +951,15 @@ object CardinalSystem {
 						NetworkService.sendToDim(Message1d(M1d.TIME_STOP_REMOVE, tsa.id.D), dim)
 					}
 				}
+				if (tsas.isEmpty()) mapIt.remove()
 			}
 		}
 		
 		fun affected(e: Entity?): Boolean {
-			if (e == null) return false
+			if (e == null || tsAreas.isEmpty()) return false
+			
+			val areas = tsAreas[e.dimension]
+			if (areas.isNullOrEmpty()) return false
 			
 			val ev = TimeStopEntityCheckEvent(e)
 			if (MinecraftForge.EVENT_BUS.post(ev)) return ev.result
@@ -960,7 +968,7 @@ object CardinalSystem {
 			
 			if (e is ITimeStopSpecific && e.isImmune) return false
 			
-			for (tsa in tsAreas[e.dimension] ?: return false) {
+			for (tsa in areas) {
 				if (Vector3.vecEntityDistance(tsa.pos, e) < SpellTimeStop.radius) {
 					if (e is ITimeStopSpecific && e.affectedBy(tsa.uuid)) return true
 					
@@ -1006,13 +1014,12 @@ object CardinalSystem {
 			
 			@SubscribeEvent
 			fun onEntityUpdate(e: EntityUpdateEvent) {
-				if (!e.entity.isEntityAlive) return
-				if (AlfheimConfigHandler.enableMMO && ASJUtilities.isServer && affected(e.entity)) e.isCanceled = true
+				if (AlfheimConfigHandler.enableMMO && ASJUtilities.isServer && tsAreas.isNotEmpty() && e.entity.isEntityAlive && affected(e.entity)) e.isCanceled = true
 			}
 			
 			@SubscribeEvent
 			fun onLivingUpdate(e: LivingUpdateEvent) {
-				if (AlfheimConfigHandler.enableMMO && ASJUtilities.isServer && affected(e.entity)) e.isCanceled = true
+				if (AlfheimConfigHandler.enableMMO && ASJUtilities.isServer && tsAreas.isNotEmpty() && affected(e.entity)) e.isCanceled = true
 			}
 			
 			@SubscribeEvent

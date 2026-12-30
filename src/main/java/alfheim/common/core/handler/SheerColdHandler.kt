@@ -36,12 +36,12 @@ object SheerColdHandler {
 	const val TAG_SHEER_COLD = "${ModInfo.MODID}.SheerCold"
 	
 	var EntityLivingBase.cold: Float
-		get() = entityData.getFloat(TAG_SHEER_COLD)
+		get() = customEntityData?.getFloat(TAG_SHEER_COLD) ?: 0f
 		set(value) {
-			val prev = entityData.getFloat(TAG_SHEER_COLD)
+			if (cold == value) return
 			entityData.setFloat(TAG_SHEER_COLD, value)
 			
-			if (prev != value && this is EntityPlayerMP)
+			if (this is EntityPlayerMP)
 				NetworkService.sendTo(Message1d(M1d.COLD, value.D), this)
 		}
 	
@@ -65,7 +65,8 @@ object SheerColdHandler {
 		val event = SheerColdTickEvent(target)
 		if (MinecraftForge.EVENT_BUS.post(event)) return
 		
-		var value = target.cold
+		val prevValue = target.cold
+		var value = prevValue
 		var defaultDelta = if (value == 0f) 0f else 0.5f * value.sign * -1
 		
 		if (defaultDelta != 0f) run {
@@ -104,12 +105,14 @@ object SheerColdHandler {
 		if (value > 0f && INiflheimEntity.checkProtection(target, MathHelper.ceiling_float_int(value))) value = 0f
 		if (value < 0f && IMuspelheimEntity.checkProtection(target, MathHelper.ceiling_float_int(-value))) value = 0f
 		
-		target.cold = value
+		if (value != prevValue)
+			target.cold = value
 		
+		val hasPotions = target.activePotionEffects.isNotEmpty()
 		if (AlfheimConfigHandler.potionIDOvercold != -1) {
 			if (value >= 25f)
 				target.addPotionEffect(PotionEffectU(AlfheimConfigHandler.potionIDOvercold, 10, (value / 25).I - 1))
-			else
+			else if (hasPotions && target.isPotionActive(AlfheimConfigHandler.potionIDOvercold))
 				target.removePotionEffect(AlfheimConfigHandler.potionIDOvercold)
 		}
 		if (potionIDOverheat != -1) {
@@ -120,12 +123,12 @@ object SheerColdHandler {
 					value <= -50f -> 1
 					else         -> 0
 				}))
-			else
+			else if (hasPotions && target.isPotionActive(potionIDOverheat))
 				target.removePotionEffect(potionIDOverheat)
 		}
 		
 		// DoT instead of constant
-		if (target.ticksExisted % 50 != 0) return
+		if (value > -100f && value < 100f || target.ticksExisted % 50 != 0) return
 		
 		if (value >= 100f) target.attackEntityFrom(DamageSourceSpell.nifleice, (target.maxHealth * damageModCold.F + damageAddCold.F))
 		if (value <= -100f) target.attackEntityFrom(DamageSourceSpell.soulburn, (target.maxHealth * damageModHot.F + damageAddHot.F))
@@ -155,11 +158,10 @@ object SheerColdHandler {
 	fun onPlayerOverheat(e: LivingUpdateEvent) {
 		val player = mc.thePlayer
 		if (player !== e.entityLiving) return
-		if (ItemPendant.canProtect(player, MUSPELHEIM, 0)) return
 		
 		val heat = -player.cold
-		
 		if (heat < 25f) return
+		if (ItemPendant.canProtect(player, MUSPELHEIM, 0)) return
 		if (player.rng.nextInt(1000) == 0) return player.playSoundAtEntity("mob." + (if (ASJUtilities.chance((heat + 50) * 2)) hostileSounds else neutralSounds).random(), 1f, 1f)
 		
 		if (heat < 50f) return

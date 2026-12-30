@@ -22,8 +22,8 @@ object AstrolabePreviewHandler {
 	fun onWorldRenderLast(e: RenderWorldLastEvent) {
 		val world = mc.theWorld
 		val playerEntities = world.playerEntities
-		for (player in playerEntities) {
-			player as EntityPlayer
+		for (i in 0 until playerEntities.size) {
+			val player = playerEntities[i] as EntityPlayer
 			val currentStack = player.heldItem
 			if (currentStack?.item !is ItemAstrolabe || ItemAstrolabe.getBlock(currentStack) === Blocks.air)
 				continue

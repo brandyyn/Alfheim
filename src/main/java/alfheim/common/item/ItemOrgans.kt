@@ -181,19 +181,19 @@ class ItemOrgans: ItemMod("Organs") {
 		val nervesDamage = DamageSource("organs.nerves").setDamageBypassesArmor().setDamageIsAbsolute().setTo(ElementalDamage.PSYCHIC)
 		
 		var EntityPlayer.heart: Int
-			get() = entityData.getIntegerDef("${ModInfo.MODID}.organs.heart")
+			get() = customEntityData?.getIntegerDef("${ModInfo.MODID}.organs.heart") ?: -1
 			set(value) = entityData.setInteger("${ModInfo.MODID}.organs.heart", value)
 		
 		var EntityPlayer.lungs: Int
-			get() = entityData.getIntegerDef("${ModInfo.MODID}.organs.lungs")
+			get() = customEntityData?.getIntegerDef("${ModInfo.MODID}.organs.lungs") ?: -1
 			set(value) = entityData.setInteger("${ModInfo.MODID}.organs.lungs", value)
 		
 		var EntityPlayer.liver: Int
-			get() = entityData.getIntegerDef("${ModInfo.MODID}.organs.liver")
+			get() = customEntityData?.getIntegerDef("${ModInfo.MODID}.organs.liver") ?: -1
 			set(value) = entityData.setInteger("${ModInfo.MODID}.organs.liver", value)
 		
 		var EntityPlayer.nerves: Int
-			get() = entityData.getIntegerDef("${ModInfo.MODID}.organs.nerves")
+			get() = customEntityData?.getIntegerDef("${ModInfo.MODID}.organs.nerves") ?: -1
 			set(value) = entityData.setInteger("${ModInfo.MODID}.organs.nerves", value)
 		
 		private fun NBTTagCompound.getIntegerDef(key: String) = if (hasKey(key)) getInteger(key) else -1
@@ -383,7 +383,7 @@ class ItemOrgans: ItemMod("Organs") {
 			if (player is EntityPlayerMP && invChanged)
 				player.sendContainerToPlayer(player.inventoryContainer)
 			
-			if (player is EntityPlayerMP)
+			if (player is EntityPlayerMP && (player.heart and player.lungs and player.liver and player.nerves) != -1)
 				NetworkService.sendTo(MessageOrgans(player.heart, player.lungs, player.liver, player.nerves), player)
 		}
 		
@@ -406,11 +406,9 @@ class ItemOrgans: ItemMod("Organs") {
 		@SideOnly(Side.CLIENT)
 		@SubscribeEvent(priority = EventPriority.HIGHEST)
 		fun removeHealthHunger(e: RenderGameOverlayEvent) {
-			renderMinigame(e)
-			
-			if (mc.thePlayer.nerves != 0) return
-			
-			if (e.type == RenderGameOverlayEvent.ElementType.HEALTH || e.type == RenderGameOverlayEvent.ElementType.FOOD)
+			if (e.type == RenderGameOverlayEvent.ElementType.TEXT)
+				renderMinigame(e)
+			else if ((e.type == RenderGameOverlayEvent.ElementType.HEALTH || e.type == RenderGameOverlayEvent.ElementType.FOOD) && mc.thePlayer.nerves == 0)
 				e.isCanceled = true
 		}
 		

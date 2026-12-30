@@ -10,6 +10,7 @@ import alfheim.client.render.world.VisualEffectHandlerClient
 import alfheim.client.render.world.VisualEffectHandlerClient.VisualEffects
 import alfheim.common.achievement.AlfheimAchievements
 import alfheim.common.block.AlfheimBlocks
+import alfheim.common.core.asm.hook.AlfheimHookHandler
 import alfheim.common.core.handler.ragnarok.RagnarokHandler
 import alfheim.common.core.helper.*
 import alfheim.common.core.util.*
@@ -19,6 +20,7 @@ import alfheim.common.entity.item.EntityItemImmortalRelic
 import alfheim.common.item.AlfheimItems
 import alfheim.common.item.equipment.tool.ItemSoulSword
 import alfheim.common.item.relic.ItemTankMask
+import alfheim.common.item.rod.NoNetFakePlayer
 import alfheim.common.network.*
 import alfheim.common.network.packet.*
 import alfheim.common.spell.darkness.SpellDecay
@@ -46,7 +48,7 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent
 import net.minecraftforge.event.entity.living.*
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent
 import net.minecraftforge.event.entity.player.*
-import net.minecraftforge.event.world.BlockEvent
+import net.minecraftforge.event.world.*
 import ru.vamig.worldengine.WE_Biome
 import vazkii.botania.api.item.IRelic
 import vazkii.botania.api.recipe.ElvenPortalUpdateEvent
@@ -93,6 +95,12 @@ object EventHandler {
 			if (AlfheimConfigHandler.enableMMO)
 				NetworkService.sendTo(Message1d(M1d.DEATH_TIMER, AlfheimConfigHandler.deathScreenAddTime.D), player)
 		}
+	}
+	
+	@SubscribeEvent
+	fun onWorldUnload(e: WorldEvent.Unload) {
+		AlfheimHookHandler.onWorldUnload(e.world)
+		NoNetFakePlayer.cache.values.removeIf { it.worldObj === e.world }
 	}
 	
 	@SubscribeEvent

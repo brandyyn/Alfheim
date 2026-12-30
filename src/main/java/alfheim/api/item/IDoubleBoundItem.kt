@@ -43,9 +43,10 @@ object DoubleBoundItemRender {
 		val player = mc.thePlayer
 		val stack = player.currentEquippedItem ?: return
 		val item = stack.item
+		if (item !is IDoubleBoundItem && item !is IRotationDisplay) return
 		
 		glPushMatrix()
-		glPushAttrib(GL_LIGHTING)
+		glPushAttrib(GL_LIGHTING_BIT)
 		glDisable(GL_CULL_FACE)
 		glDisable(GL_DEPTH_TEST)
 		glDisable(GL_TEXTURE_2D)

@@ -42,6 +42,15 @@ object AlfheimAchievementHandler {
 	}
 	
 	fun wingedHussars(player: EntityPlayer) {
+		val horse = player.ridingEntity as? EntityHorse ?: return
+		if (horse.horseType != 0 ||
+			horse.horseVariant and 255 != 1 ||
+			horse.horseChest[0]?.item != Items.saddle ||
+			horse.horseChest[1]?.item != Items.golden_horse_armor) return
+		
+		val tiaraStack = PlayerHandler.getPlayerBaubles(player)[0]
+		if (tiaraStack?.item != ModItems.flightTiara || tiaraStack.meta != 4) return
+		
 		val armorFlag = (0..4).all {
 			player.getEquipmentInSlot(it)?.item == when (it) {
 				0    -> AlfheimItems.realitySword
@@ -53,17 +62,7 @@ object AlfheimAchievementHandler {
 			}
 		}
 		
-		val tiaraStack = PlayerHandler.getPlayerBaubles(player)[0]
-		val baublesFlag = tiaraStack?.item == ModItems.flightTiara && tiaraStack.meta == 4
-		
-		val horse = player.ridingEntity
-		val horseFlag = horse is EntityHorse &&
-						horse.horseType == 0 &&
-						horse.horseVariant and 255 == 1 &&
-						horse.horseChest[0]?.item == Items.saddle &&
-						horse.horseChest[1]?.item == Items.golden_horse_armor
-		
-		if (armorFlag && baublesFlag && horseFlag) player.triggerAchievement(AlfheimAchievements.wingedHussar)
+		if (armorFlag) player.triggerAchievement(AlfheimAchievements.wingedHussar)
 	}
 	
 	@SubscribeEvent

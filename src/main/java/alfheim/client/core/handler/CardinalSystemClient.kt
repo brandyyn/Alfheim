@@ -100,15 +100,15 @@ object CardinalSystemClient {
 		
 		fun affected(e: Entity?): Boolean {
 			if (e == null || (e is IBossDisplayData && !AlfheimConfigHandler.superSpellBosses)) return false
-			tsAreas
-				.filter { Vector3.vecEntityDistance(it.pos, e) < SpellTimeStop.radius }
-				.forEach {
+			for (tsa in tsAreas) {
+				if (Vector3.vecEntityDistance(tsa.pos, e) < SpellTimeStop.radius) {
 					if (e is EntityLivingBase) {
-						if (!it.cPt?.isMember(e as EntityLivingBase?)!!) return true
+						if (!tsa.cPt?.isMember(e as EntityLivingBase?)!!) return true
 					} else {
 						return true
 					}
 				}
+			}
 			return false
 		}
 		

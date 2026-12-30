@@ -25,6 +25,7 @@ import net.minecraftforge.client.event.RenderLivingEvent
 import net.minecraftforge.event.entity.living.*
 import org.lwjgl.opengl.GL11.*
 import vazkii.botania.api.item.*
+import java.lang.ref.WeakReference
 import java.util.*
 import kotlin.math.max
 
@@ -183,13 +184,34 @@ object ElementalDamageHandler {
 		if (e.ammount <= 0f) e.isCanceled = true
 	}
 	
+	@SideOnly(Side.CLIENT)
+	private var seerCachePlayer: WeakReference<EntityPlayer>? = null
+	@SideOnly(Side.CLIENT)
+	private var seerCacheTick = Int.MIN_VALUE
+	@SideOnly(Side.CLIENT)
+	private var seerCacheResult = false
+	
+	@SideOnly(Side.CLIENT)
+	private fun hasElementalSeer(player: EntityPlayer): Boolean {
+		val tick = player.ticksExisted
+		val cached = seerCachePlayer?.get()
+		if (cached === player && seerCacheTick == tick) return seerCacheResult
+		
+		val monocle = getMonocle(player)
+		val has = monocle != null && ItemNBTHelper.getBoolean(monocle, TAG_ELEMENTAL_SEER, false)
+		if (cached !== player) seerCachePlayer = WeakReference(player)
+		seerCacheTick = tick
+		seerCacheResult = has
+		return has
+	}
+	
 	@SubscribeEvent
 	@SideOnly(Side.CLIENT)
 	fun drawStatusIcons(e: RenderLivingEvent.Specials.Post) {
-		if (mc.theWorld == null || mc.thePlayer == null) return // in-menu render
+		val player = mc.thePlayer
+		if (mc.theWorld == null || player == null) return // in-menu render
 		
-		val monocle = getMonocle(mc.thePlayer) ?: return
-		if (!ItemNBTHelper.getBoolean(monocle, TAG_ELEMENTAL_SEER, false)) return
+		if (!hasElementalSeer(player)) return
 		
 		val applied = e.entity.appliedElements
 		val elements = e.entity.elements

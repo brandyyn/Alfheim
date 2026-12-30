@@ -130,9 +130,12 @@ class EntityDedMoroz(world: World?): EntityMob(world), IBotaniaBossWithName, INi
 		
 		while (iter.hasNext()) if (Potion.potionTypes[(iter.next() as PotionEffect).potionID].isBadEffect) iter.remove()
 		
-		worldObj.worldInfo.isRaining = true
-		worldObj.worldInfo.rainTime = max(worldObj.worldInfo.rainTime, 3600)
-		worldObj.rainingStrength = 1f
+		if (!worldObj.isRemote) {
+			val info = worldObj.worldInfo
+			info.isRaining = true
+			info.rainTime = max(info.rainTime, 3600)
+			if (!info.isRaining) worldObj.rainingStrength = 1f // DerivedWorldInfo ignores setters
+		}
 		
 		if (AlfheimCore.winter)
 			heal(if (attackTarget == null) 0.1f else 0.02f)

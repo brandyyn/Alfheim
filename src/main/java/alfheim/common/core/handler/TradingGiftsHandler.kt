@@ -44,17 +44,31 @@ object TradingGiftsHandler {
 		nbtData.setTag(TAG_GIFTS, gifts)
 	}
 	
+	private val GIFT_TAGS = arrayOf(TAG_ALFHEIM, TAG_MIDGARD)
+	
+	private fun getGiftsList(tag: String): NBTTagList? {
+		val nbtData = MinecraftServer.getServer().worldServerForDimension(0).customData.nbtData
+		if (!nbtData.hasKey(TAG_GIFTS, 10)) return null
+		val gifts = nbtData.getCompoundTag(TAG_GIFTS)
+		if (!gifts.hasKey(tag, 9)) return null
+		val list = gifts.getTagList(tag, 10)
+		return if (list.tagCount() > 0) list else null
+	}
+	
 	@SubscribeEvent
 	fun onServerTick(event: TickEvent.ServerTickEvent) {
 		if (event.phase != TickEvent.Phase.END) return
 		
-		arrayOf(TAG_ALFHEIM, TAG_MIDGARD).forEach { tag ->
-			applyToPerWorldGiftsList(tag) {
-				tagList.forEach { giftTag ->
-					val gift = Gift.readFromNBT(giftTag as NBTTagCompound)
-					--gift.lifespan
-					gift.writeToNBT(giftTag)
-				}
+		val nbtData = MinecraftServer.getServer().worldServerForDimension(0).customData.nbtData
+		if (!nbtData.hasKey(TAG_GIFTS, 10)) return
+		val gifts = nbtData.getCompoundTag(TAG_GIFTS)
+		
+		for (tag in GIFT_TAGS) {
+			if (!gifts.hasKey(tag, 9)) continue
+			val list = gifts.getTagList(tag, 10)
+			for (i in 0 until list.tagCount()) {
+				val giftTag = list.getCompoundTagAt(i)
+				giftTag.setInteger(Gift.TAG_LIFESPAN, giftTag.getInteger(Gift.TAG_LIFESPAN) - 1)
 			}
 		}
 	}
@@ -64,39 +78,40 @@ object TradingGiftsHandler {
 		if (event.phase != TickEvent.Phase.START) return
 		
 		val world = event.world
-		
-		when (world.provider.dimensionId) {
-			AlfheimConfigHandler.dimensionIDAlfheim -> {
-				val portals = world.loadedTileEntityList.filterIsInstance<TileTradePortal>().filter { it.ticksOpen > 60 }
-				if (portals.isEmpty()) return
-				
-				applyToPerWorldGiftsList(TAG_ALFHEIM) {
-					tagList.iterator().onEach { giftTag ->
-						val gift = Gift.readFromNBT(giftTag as NBTTagCompound)
-						if (gift.lifespan > 0) return@onEach
-
-						portals.random(world.rand)?.spawnItem(gift.stack) ?: return@onEach
-						remove()
-					}
-				}
-			}
-			
-			0                                       -> {
-				val portals = world.loadedTileEntityList.filterIsInstance<TileAlfPortal>().filter { it.ticksOpen > 60 }
-				if (portals.isEmpty()) return
-				
-				applyToPerWorldGiftsList(TAG_MIDGARD) {
-					tagList.iterator().onEach { giftTag ->
-						val gift = Gift.readFromNBT(giftTag as NBTTagCompound)
-						if (gift.lifespan > 0) return@onEach
-
-						portals.random(world.rand)?.spawnItem(gift.stack) ?: return@onEach
-						remove()
-					}
-				}
-			}
-			
+		val dim = world.provider.dimensionId
+		val tag = when (dim) {
+			AlfheimConfigHandler.dimensionIDAlfheim -> TAG_ALFHEIM
+			0                                       -> TAG_MIDGARD
 			else                                    -> return
+		}
+		
+		val list = getGiftsList(tag) ?: return
+		var hasReady = false
+		for (i in 0 until list.tagCount()) {
+			if (list.getCompoundTagAt(i).getInteger(Gift.TAG_LIFESPAN) <= 0) {
+				hasReady = true
+				break
+			}
+		}
+		if (!hasReady) return
+		
+		val portals: List<Any> = when (dim) {
+			AlfheimConfigHandler.dimensionIDAlfheim -> world.loadedTileEntityList.filterIsInstance<TileTradePortal>().filter { it.ticksOpen > 60 }
+			0                                       -> world.loadedTileEntityList.filterIsInstance<TileAlfPortal>().filter { it.ticksOpen > 60 }
+			else                                    -> return
+		}
+		if (portals.isEmpty()) return
+		
+		list.tagList.iterator().onEach { giftTag ->
+			val gift = Gift.readFromNBT(giftTag as NBTTagCompound)
+			if (gift.lifespan > 0) return@onEach
+			
+			when (val portal = portals.random(world.rand)) {
+				is TileTradePortal -> portal.spawnItem(gift.stack)
+				is TileAlfPortal   -> portal.spawnItem(gift.stack)
+				else               -> return@onEach
+			}
+			remove()
 		}
 	}
 	

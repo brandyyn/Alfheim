@@ -286,6 +286,7 @@ class EntityLolicorn(world: World): EntityRidableFlying(world), ITimeStopSpecifi
 		}
 		
 		fun tick() {
+			if (requests.isEmpty()) return
 			val i = requests.iterator()
 			while (i.hasNext()) {
 				val cr = i.next()

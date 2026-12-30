@@ -211,6 +211,7 @@ object SnowArmorAbilityHandler {
 	@SubscribeEvent
 	fun onLivingUpdate(e: LivingEvent.LivingUpdateEvent) {
 		val player = e.entityLiving as? EntityPlayer ?: return
+		if (!player.isInWeb && (player.worldObj.isRemote || player.riddenByEntity !is EntityLivingBase)) return
 		
 		if ((AlfheimItems.snowHelmet as ItemSnowArmor).hasArmorSet(player)) {
 			player.isInWeb = false
