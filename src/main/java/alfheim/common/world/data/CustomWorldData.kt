@@ -4,9 +4,6 @@ import alexsocol.asjlib.*
 import alfheim.api.ModInfo
 import alfheim.common.core.handler.AlfheimConfigHandler
 import com.google.common.collect.*
-import cpw.mods.fml.common.eventhandler.SubscribeEvent
-import cpw.mods.fml.common.gameevent.TickEvent
-import cpw.mods.fml.common.gameevent.TickEvent.WorldTickEvent
 import net.minecraft.nbt.*
 import net.minecraft.util.ChunkCoordinates
 import net.minecraft.world.*
@@ -27,9 +24,10 @@ class CustomWorldData(datakey: String): WorldSavedData(datakey) {
 	val data = HashMap<String, String>()
 	var nbtData = NBTTagCompound()
 	
-	init {
-		eventFML()
-	}
+	private var savedNbt = NBTTagCompound()
+	
+	// nbtData is modified directly
+	override fun isDirty() = super.isDirty() || nbtData != savedNbt
 	
 	override fun writeToNBT(nbt: NBTTagCompound) {
 		nbt.setInteger(TAG_DIM_ID, dimensionId)
@@ -56,6 +54,7 @@ class CustomWorldData(datakey: String): WorldSavedData(datakey) {
 		nbt.setTag(TAG_DATA, adata)
 		
 		nbt.setTag(TAG_NBT_DATA, nbtData)
+		savedNbt = nbtData.copy() as NBTTagCompound
 	}
 	
 	override fun readFromNBT(nbt: NBTTagCompound) {
@@ -86,21 +85,7 @@ class CustomWorldData(datakey: String): WorldSavedData(datakey) {
 			data[k.toString()] = adata.getString(k.toString())
 		
 		nbtData = nbt.getCompoundTag(TAG_NBT_DATA)
-	}
-	
-	var oldNbt = ""
-	
-	// if you know a better solution - let me know :3
-	@SubscribeEvent
-	fun watchNBT(e: WorldTickEvent) {
-		if (e.world.provider.dimensionId != dimensionId || e.phase != TickEvent.Phase.END) return
-		if (e.world.totalWorldTime % 100 != 0L) return
-		
-		val nbt = nbtData.toString()
-		if (nbt == oldNbt) return
-		
-		oldNbt = nbt
-		if (oldNbt.isNotEmpty()) markDirty()
+		savedNbt = nbtData.copy() as NBTTagCompound
 	}
 	
 	companion object {

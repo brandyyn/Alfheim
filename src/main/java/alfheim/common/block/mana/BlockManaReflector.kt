@@ -150,7 +150,7 @@ class BlockManaReflector: BlockContainerMod(Material.wood), IManaTrigger, ILexic
 			val burst = e.entity as? IManaBurst ?: return
 			if (burst !is EntityThrowable) return
 			
-			if (!burst.entityData.hasKey(TAG_REFLECTOR)) return
+			if (burst.customEntityData?.hasKey(TAG_REFLECTOR) != true) return
 			
 			val (x, y, z) = Vector3.fromEntity(burst).mf()
 			val pos = ChunkCoordinates(x, y, z)

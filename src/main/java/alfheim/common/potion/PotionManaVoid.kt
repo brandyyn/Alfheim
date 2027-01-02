@@ -20,8 +20,8 @@ object PotionManaVoid: PotionAlfheim(AlfheimConfigHandler.potionIDManaVoid, "man
 	@SubscribeEvent
 	fun onEntityUpdate(event: LivingEvent.LivingUpdateEvent) {
 		val e = event.entityLiving
-		if (!this.hasEffect(e)) return
 		if (e !is EntityPlayer) return
+		if (!this.hasEffect(e)) return
 		val mainInv = e.inventory
 		val baublesInv = BotaniaAPI.internalHandler.getBaublesInventory(e)
 		val invSize = mainInv.sizeInventory

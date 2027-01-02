@@ -123,12 +123,14 @@ object MobSpawnHandler {
 		val rand = world.rand
 		val (pcx, pcz) = selectBalancedSpawnLocation(world)
 		
-		val candidates = HashSet<ChunkCoordIntPair>()
-		for (rcx in 0.bidiRange(maxChunks)) {
+		val distance = selectDistancePrioritizedToClosest(rand)
+		
+		val candidates = ArrayList<ChunkCoordIntPair>()
+		for (rcx in 0.bidiRange(distance)) {
 			if (abs(rcx) <= minChunks) continue
 			
-			for (rcz in 0.bidiRange(maxChunks)) {
-				if (abs(rcz) <= minChunks) continue
+			for (rcz in 0.bidiRange(distance)) {
+				if (abs(rcz) <= minChunks || max(abs(rcx), abs(rcz)) != distance) continue
 				
 				val candidate = ChunkCoordIntPair(pcx + rcx, pcz + rcz)
 				if (candidate !in world.activeChunkSet) continue
@@ -137,7 +139,7 @@ object MobSpawnHandler {
 			}
 		}
 		
-		val chunk = selectClosestChunkPrioritizedToDistant(candidates, ChunkCoordIntPair(pcx, pcz), rand) ?: return
+		val chunk = candidates.random(rand) ?: return
 		
 		val suitablePos = Vector3()
 		var canSpawn = 0
@@ -145,6 +147,14 @@ object MobSpawnHandler {
 			shuffle()
 			firstOrNull { data ->
 				if (failedMobs.contains(data.name)) return@firstOrNull false
+				
+				// checked first as creating entities is expensive
+				val mobClass = EntityList.stringToClassMapping[data.name] as? Class<*>
+				if (mobClass != null) {
+					canSpawn = data.maxCountPerPlayer * world.playerEntities.size - world.loadedEntityList.count { mobClass.isInstance(it) }
+					if (canSpawn <= 0) return@firstOrNull false
+				}
+				
 				val mob = EntityList.createEntityByName(data.name, world) as? EntityLiving
 				
 				if (mob == null) {
@@ -159,11 +169,7 @@ object MobSpawnHandler {
 				mob.setPosition(x, y, z)
 				if (!checkSpawn(mob, data.spawnCheck)) return@firstOrNull false
 				suitablePos.set(x, y, z)
-				
-				val mobsInWorld = world.loadedEntityList.count { mob::class.java.isInstance(it) }
-				val mobsInWorldMax = data.maxCountPerPlayer * world.playerEntities.size
-				canSpawn = mobsInWorldMax - mobsInWorld
-				canSpawn > 0
+				true
 			}
 		} ?: return
 		
@@ -232,16 +238,14 @@ object MobSpawnHandler {
 		return balanced.random(world.rand) ?: (0 to 0) // (0 to 0) theoretically unreachable, but it's better to be overdressed than underdressed /shrug
 	}
 	
-	fun selectClosestChunkPrioritizedToDistant(candidates: HashSet<ChunkCoordIntPair>, center: ChunkCoordIntPair, rand: Random): ChunkCoordIntPair? {
+	fun selectDistancePrioritizedToClosest(rand: Random): Int {
 		val list = ArrayList<WeightedRandom.Item>()
 		
 		for (i in minChunks..maxChunks) {
 			list.add(WeightedRandom.Item(maxChunks + 1 - i))
 		}
 		
-		val distance = WeightedRandom.getRandomItem(rand, list).itemWeight
-		
-		return candidates.filter { c -> max(abs(center.chunkXPos - c.chunkXPos), abs(center.chunkZPos - c.chunkZPos)) == distance }.random(rand)
+		return WeightedRandom.getRandomItem(rand, list).itemWeight
 	}
 	
 	fun doDespawn(world: World) {
